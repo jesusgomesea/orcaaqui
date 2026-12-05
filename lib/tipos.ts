@@ -65,6 +65,30 @@ export interface Pagamento {
   forma: string;
   /** Texto livre, usado sobretudo em `outro`. */
   descricao?: string;
+  /** Cobrança que este pagamento quita: id da parcela ou `rec-<vencimento>` (lib/parcelas.ts). */
+  parcelaId?: string;
+}
+
+/** Parcela com vencimento do plano de pagamento. */
+export interface Parcela {
+  id: string;
+  valor: number;
+  /** AAAA-MM-DD */
+  vencimento: string;
+  descricao?: string;
+}
+
+export type FrequenciaRecorrencia = "semanal" | "quinzenal" | "mensal";
+
+/** Cobrança que se repete (aulas, manutenção, mensalidade). */
+export interface Recorrencia {
+  frequencia: FrequenciaRecorrencia;
+  /** Primeiro vencimento, AAAA-MM-DD. */
+  inicio: string;
+  /** Último vencimento possível; ausente = sem fim. */
+  fim?: string;
+  /** Valor por período; ausente = total do orçamento. */
+  valor?: number;
 }
 
 /** De onde o orçamento veio. Ausente = manual (orçamentos anteriores à agenda). */
@@ -93,6 +117,10 @@ export interface Orcamento {
   servicoContrato?: ServicoContrato;
   /** AAAA-MM-DD do último "retorno" (follow-up) enviado ao cliente. */
   ultimoContato?: string;
+  /** Plano em parcelas com vencimento (exclui `recorrencia`). */
+  parcelas?: Parcela[];
+  /** Cobrança recorrente (exclui `parcelas`). */
+  recorrencia?: Recorrencia;
   pagamentos?: Pagamento[];
   /**
    * Código que vai na linha `[ref …]` da mensagem: `ORC-0012` (gerado aqui) ou

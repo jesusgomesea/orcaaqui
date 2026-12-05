@@ -9,12 +9,14 @@ import { NOVIDADES } from "./changelog";
 import { uuid } from "./helpers";
 import { modelosCronogramaPadrao, normalizarCronograma, normalizarModelosCronograma } from "./cronograma";
 import { modelosChecklistPadrao, normalizarChecklist, normalizarModelosChecklist } from "./checklist";
+import { normalizarParcelas, normalizarRecorrencia } from "./parcelas";
 import { normalizarParceria } from "./parceria";
 import { normalizarPix } from "./pix";
 import {
   ETAPA_CANCELADO,
   type Agendamento,
   type ConfigEmpresa,
+  type Orcamento,
   type Empresa,
   type EtapaAgenda,
   type EstadoApp,
@@ -287,6 +289,24 @@ function numerarOrcamentosLegados(empresa: Empresa): Empresa {
   return { ...empresa, orcamentos, proximoNumero: Math.max(empresa.proximoNumero || 0, proximo + 1) };
 }
 
+function normalizarParceriaDoOrcamento(o: Orcamento): Orcamento {
+  if (!("parceria" in o)) return o;
+  // Parceria inválida vira orçamento comum (sem a chave), nunca quebra a tela.
+  const { parceria, ...resto } = o;
+  const limpa = normalizarParceria(parceria);
+  return limpa ? { ...resto, parceria: limpa } : resto;
+}
+
+/** Parcelas e recorrência de backup limpas; com as duas, valem as parcelas. */
+function normalizarPlano(o: Orcamento): Orcamento {
+  if (!("parcelas" in o) && !("recorrencia" in o)) return o;
+  const { parcelas: brutoParcelas, recorrencia: brutoRec, ...resto } = o;
+  const parcelas = normalizarParcelas(brutoParcelas);
+  if (parcelas.length) return { ...resto, parcelas };
+  const recorrencia = normalizarRecorrencia(brutoRec);
+  return recorrencia ? { ...resto, recorrencia } : resto;
+}
+
 export function mergeEmpresa(parcial: Partial<Empresa>): Empresa {
   const id = parcial.id || uuid();
   // Pix passa por normalizarPix: tipo desconhecido ou chave vazia = sem Pix.
@@ -296,13 +316,7 @@ export function mergeEmpresa(parcial: Partial<Empresa>): Empresa {
     ...(pix ? { pix } : {}),
     ...base,
     clientes: Array.isArray(base.clientes) ? base.clientes : [],
-    orcamentos: (Array.isArray(base.orcamentos) ? base.orcamentos : []).map((o) => {
-      if (!("parceria" in o)) return o;
-      // Parceria inválida vira orçamento comum (sem a chave), nunca quebra a tela.
-      const { parceria, ...resto } = o;
-      const limpa = normalizarParceria(parceria);
-      return limpa ? { ...resto, parceria: limpa } : resto;
-    }),
+    orcamentos: (Array.isArray(base.orcamentos) ? base.orcamentos : []).map((o) => normalizarPlano(normalizarParceriaDoOrcamento(o))),
     servicos: normalizarServicos(Array.isArray(base.servicos) ? base.servicos : []),
     config: normalizarConfig(parcial.config, id),
     agendamentos: normalizarAgendamentos(parcial.agendamentos),

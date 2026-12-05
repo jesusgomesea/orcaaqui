@@ -8,6 +8,7 @@ import { CronogramaEvento } from "@/components/agenda/CronogramaEvento";
 import { ChecklistTrabalho } from "@/components/agenda/ChecklistTrabalho";
 import { AcompanharParceria } from "@/components/parceria/AcompanharParceria";
 import { ResultadoTrabalho } from "@/components/financeiro/ResultadoTrabalho";
+import { PlanoPagamento } from "@/components/financeiro/PlanoPagamento";
 import { Button } from "@/components/ui/button";
 import { DialogTitle } from "@/components/ui/dialog";
 import { Input, Textarea, Label } from "@/components/ui/input";
@@ -83,7 +84,7 @@ export function DetalheAgendamento({ agendamentoId, onFechar }: { agendamentoId:
     if (!pixEmpresa) return;
     const codigo = gerarPixCopiaECola({ ...pixEmpresa, valor: valorPix, txid: o ? formatarNumeroOrcamento(o.numero) : undefined });
     const primeiroNome = (cliente?.nome ?? "").trim().split(/\s+/)[0];
-    const texto = `Olá${primeiroNome ? `, ${primeiroNome}` : ""}! Segue o Pix do ${rotulo} de ${$(valorPix)}:
+    const texto = `Olá${primeiroNome ? `, ${primeiroNome}` : ""}! Segue o Pix (${rotulo}) de ${$(valorPix)}:
 
 ${codigo}
 
@@ -247,6 +248,8 @@ ${codigo}
       </section>
 
       {o && <AcompanharParceria orcamento={o} />}
+
+      {o && <PlanoPagamento orcamento={o} restante={restante} total={total} moeda={moeda} onCobrarPix={pixEmpresa ? cobrarPix : undefined} />}
 
       {/* Pagamentos (os mesmos do orçamento e dos recibos) */}
       {o && (

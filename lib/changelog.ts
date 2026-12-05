@@ -13,6 +13,14 @@ export interface Novidade {
 
 export const NOVIDADES: Novidade[] = [
   {
+    id: "2026-12-05-06",
+    data: "2026-12-05",
+    tipo: "novidade",
+    titulo: "Parcelas com vencimento e cobrança recorrente",
+    descricao:
+      "No detalhe de cada agendamento, \"Plano de pagamento\" divide o restante em parcelas com vencimento (mensais, quinzenais ou semanais) ou cria uma cobrança recorrente, para aulas, manutenção ou mensalidade. Cada cobrança mostra se está paga, vence hoje ou está atrasada, com \"Recebi\" e, se você tiver chave Pix, o botão para mandar o Pix pelo WhatsApp. No Financeiro, a aba \"A receber\" junta tudo o que está atrasado e o que vence nos próximos 30 dias.",
+  },
+  {
     id: "2026-12-05-05",
     data: "2026-12-05",
     tipo: "novidade",

@@ -12,6 +12,7 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { FormSaida, saidaVazia, type SaidaForm } from "@/components/financeiro/FormSaida";
 import { Relatorios } from "@/components/financeiro/Relatorios";
+import { AReceber } from "@/components/financeiro/AReceber";
 import { FormEntradaAvulsa, entradaAvulsaVazia, type EntradaAvulsaForm } from "@/components/financeiro/FormEntradaAvulsa";
 import { entradas, resumoMes, rotuloMes, saidasOrdenadas, saidasPorCategoria } from "@/lib/financeiro";
 import { PAGAMENTO_LABEL } from "@/lib/documentos/campos";
@@ -139,6 +140,7 @@ export default function FinanceiroPage() {
         <TabsList>
           <TabsTrigger value="saidas">Saídas</TabsTrigger>
           <TabsTrigger value="entradas">Entradas</TabsTrigger>
+          <TabsTrigger value="areceber">A receber</TabsTrigger>
           <TabsTrigger value="categorias">Por categoria</TabsTrigger>
           <TabsTrigger value="relatorios">Relatórios</TabsTrigger>
         </TabsList>
@@ -251,6 +253,9 @@ export default function FinanceiroPage() {
               </ul>
             )}
           </Card>
+        </TabsContent>
+        <TabsContent value="areceber">
+          <AReceber />
         </TabsContent>
         <TabsContent value="relatorios">
           <Relatorios />
