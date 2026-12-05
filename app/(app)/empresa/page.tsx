@@ -6,6 +6,7 @@ import { Upload, Trash2, Download, UploadCloud, Plus, Building2, KeyRound } from
 import { updateUser } from "@netlify/identity";
 import { useStore } from "@/lib/store";
 import { ConfigOrcamentoAgenda } from "@/components/empresa/ConfigOrcamentoAgenda";
+import { PixEmpresaCampos } from "@/components/empresa/PixEmpresaCampos";
 import { useSessao } from "@/components/auth/ProvedorSessao";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -355,9 +356,10 @@ export default function ConfigPage() {
       <Card className="mb-5">
         <fieldset>
           <legend className="mb-3 px-1 text-xs font-semibold uppercase tracking-wide text-text-muted">Pagamento e condições</legend>
+          <PixEmpresaCampos />
           <div className="mb-3">
-            <Label>Dados bancários / Pix (aparece no orçamento)</Label>
-            <Textarea rows={2} value={empresaAtiva.dadosBancarios} onChange={(e) => set({ dadosBancarios: e.target.value })} placeholder="Chave Pix, banco, agência/conta..." />
+            <Label>Outros dados de pagamento (aparece no orçamento)</Label>
+            <Textarea rows={2} value={empresaAtiva.dadosBancarios} onChange={(e) => set({ dadosBancarios: e.target.value })} placeholder="Banco, agência/conta, cartão, link de pagamento..." />
           </div>
           <div>
             <Label>Condições de pagamento padrão</Label>

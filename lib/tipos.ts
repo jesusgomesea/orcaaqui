@@ -320,6 +320,18 @@ export interface EntradaAvulsa {
   observacoes?: string;
 }
 
+export type TipoChavePix = "cpf" | "telefone" | "email" | "aleatoria";
+
+/** Chave Pix da empresa, para gerar o "Pix copia e cola" (lib/pix.ts). */
+export interface PixEmpresa {
+  tipo: TipoChavePix;
+  /** Como a pessoa digitou; normalizada só na hora de gerar. */
+  chave: string;
+  /** Nome do recebedor como está no banco (até 25 letras); vazio = nome da empresa. */
+  nome: string;
+  cidade: string;
+}
+
 export interface Empresa {
   id: string;
   nome: string;
@@ -332,6 +344,7 @@ export interface Empresa {
   corPrimaria: string;
   moeda: CodigoMoeda;
   dadosBancarios: string;
+  pix?: PixEmpresa;
   condicoesPadrao: string;
   clientes: Cliente[];
   orcamentos: Orcamento[];

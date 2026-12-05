@@ -13,6 +13,14 @@ export interface Novidade {
 
 export const NOVIDADES: Novidade[] = [
   {
+    id: "2026-12-05-01",
+    data: "2026-12-05",
+    tipo: "novidade",
+    titulo: "Pix copia e cola",
+    descricao:
+      "Cadastre sua chave Pix em Empresa → Pagamento e condições. O orçamento em PDF passa a trazer o código \"Pix copia e cola\", e no detalhe da Agenda os botões \"Cobrar por Pix\" copiam o código já com o valor do sinal ou do restante e abrem o WhatsApp do cliente com a mensagem pronta. É gratuito e não depende de banco.",
+  },
+  {
     id: "2026-12-04-03",
     data: "2026-12-04",
     tipo: "melhoria",

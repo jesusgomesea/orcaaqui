@@ -5,6 +5,7 @@
 import { addDaysStr, calcOrcamentoTotais, escapeHtml, formatDateBR, formatMoney, logoSegura, todayStr } from "./helpers";
 import type { Cliente, Empresa, Orcamento, ServicoContrato } from "./tipos";
 import { linhasContrapartidas, resumoParceria, textoParceria } from "./parceria";
+import { gerarPixCopiaECola, pixDaEmpresa } from "./pix";
 
 export function servicoContratoVazio(): ServicoContrato {
   return {
@@ -81,6 +82,18 @@ export function camposDaCopia(o: Orcamento, novoId: () => string, hoje: string):
   };
 }
 
+/**
+ * "Pix copia e cola" da empresa no PDF, só em reais. Sem valor fixo (quem paga
+ * digita o sinal ou o total, conforme as condições) e com o número do
+ * orçamento como identificador, que aparece no extrato.
+ */
+export function blocoPixHtml(o: Orcamento, numero: string, empresa: Empresa): string {
+  const pix = pixDaEmpresa(empresa.pix, empresa.nome);
+  if (!pix || (o.moeda || empresa.moeda) !== "BRL") return "";
+  const codigo = gerarPixCopiaECola({ ...pix, txid: numero });
+  return `<div style="font-weight:700;margin:10px 0 4px;">Pix copia e cola</div><div style="color:#333;font-family:monospace;font-size:10.5px;word-break:break-all;">${escapeHtml(codigo)}</div>`;
+}
+
 export function gerarOrcamentoHtml(o: Orcamento, cliente: Cliente | undefined, numero: string, empresa: Empresa) {
   const { subtotal, descontoValor, acrescimoValor, total } = calcOrcamentoTotais(o.itens, o.desconto, o.descontoTipo, o.acrescimo);
   const validoAte = addDaysStr(o.data, o.validadeDias);
@@ -155,6 +168,7 @@ export function gerarOrcamentoHtml(o: Orcamento, cliente: Cliente | undefined, n
         <div style="font-weight:700;margin-bottom:4px;">Condições de pagamento</div>
         <div style="color:#333;white-space:pre-wrap;">${escapeHtml(o.condicoes || "-")}</div>
         ${empresa.dadosBancarios ? `<div style="font-weight:700;margin:10px 0 4px;">Pagamento</div><div style="color:#333;white-space:pre-wrap;">${escapeHtml(empresa.dadosBancarios)}</div>` : ""}
+        ${blocoPixHtml(o, numero, empresa)}
         ${o.observacoes ? `<div style="font-weight:700;margin:10px 0 4px;">Observações</div><div style="color:#333;white-space:pre-wrap;">${escapeHtml(o.observacoes)}</div>` : ""}
       </div>
 

@@ -145,6 +145,16 @@ describe("gerarOrcamentoHtml", () => {
     expect(comLogo).toContain('src="data:image/png;base64,AAAA"');
   });
 
+  test("Pix copia e cola só com chave válida e em reais", () => {
+    const comPix = { ...empresa, pix: { tipo: "email" as const, chave: "pix@studio.com", nome: "", cidade: "Teresina" } };
+    const html = gerarOrcamentoHtml(orcamento(), cliente, "ORC-0012", comPix);
+    expect(html).toContain("Pix copia e cola");
+    expect(html).toContain("0114pix@studio.com");
+    expect(html).toContain("0507ORC0012");
+    expect(gerarOrcamentoHtml(orcamento({ moeda: "USD" }), cliente, "ORC-0012", comPix)).not.toContain("Pix copia e cola");
+    expect(gerarOrcamentoHtml(orcamento(), cliente, "ORC-0012", { ...comPix, pix: { ...comPix.pix, chave: "sem-arroba" } })).not.toContain("Pix copia e cola");
+  });
+
   test("mostra desconto, total e validade", () => {
     const html = gerarOrcamentoHtml(orcamento({ desconto: 20 }), cliente, "ORC-0001", empresa);
     expect(html).toMatch(/-R\$\s20,00/);

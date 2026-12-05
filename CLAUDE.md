@@ -52,7 +52,7 @@ Forma dos dados (as interfaces vivem em [lib/tipos.ts](lib/tipos.ts)):
   empresaAtivaId: string,
   empresas: [{
     id, nome, documento, telefone, email, site, endereco, logoDataUrl, corPrimaria, moeda,
-    dadosBancarios, condicoesPadrao,
+    dadosBancarios, pix? /* { tipo: cpf|telefone|email|aleatoria, chave, nome, cidade } */, condicoesPadrao,
     clientes: [{ id, nome, documento, telefone, email, endereco, observacoes }],
     orcamentos: [{
       id, numero, criadoEm, clienteId, data, validadeDias, moeda,
@@ -154,6 +154,12 @@ O React só espelha esse estado, via `useSyncExternalStore` em [lib/useTema.ts](
 Não usa lib de PDF (jsPDF/html2canvas) — usa `window.print()` sobre um container escondido (`#orcamento-print` no layout de `(app)`) com CSS `@media print` em [globals.css](app/globals.css) que esconde o resto da página. O HTML do orçamento é montado inline (estilos inline com cores claras fixas, não Tailwind) em `gerarOrcamentoHtml` em [lib/orcamento.ts](lib/orcamento.ts) (junto de `gerarTextoWhatsapp`, ambas com teste em `lib/orcamento.test.ts`), porque esse HTML vira o documento impresso/PDF: precisa ser autocontido e não pode herdar o tema escuro da tela. Ao mudar o layout do orçamento impresso, editar essa função — não o JSX da página.
 
 **Todo valor de dado interpolado ali passa por `escapeHtml()`, e a logo por `logoSegura()`** (ambos em [helpers.ts](lib/helpers.ts)). Isso vira `innerHTML`: sem escape, uma descrição com `<` some do PDF e um nome de cliente vindo de CSV de terceiro (`<img src=x onerror=...>`) roda script na sessão de quem importou, com acesso à `/api/dados`. Campo novo no documento impresso entra escapado.
+
+## Pix copia e cola
+[lib/pix.ts](lib/pix.ts) (testado, inclusive com o exemplo do manual do Banco Central) gera o BR Code estático a partir de `empresa.pix` — sem banco nem custo. A chave é guardada como foi digitada e normalizada só ao gerar (`normalizarChavePix`: CPF/CNPJ em dígitos, telefone `+55…`, e-mail minúsculo, aleatória); o **tipo é escolhido** porque telefone e CPF têm os dois 11 números. Chave inválida = sem Pix (nada é gerado). Texto vai sem acento (`ascii`) e o txid só com letras e números.
+- **PDF do orçamento** (`blocoPixHtml` em [lib/orcamento.ts](lib/orcamento.ts)): sem valor fixo, com o número do orçamento como txid; só em reais.
+- **Agenda** ("Cobrar por Pix" no detalhe): código com o valor do sinal em aberto ou do restante, copiado e enviado pelo WhatsApp do cliente.
+- **QR code ainda não existe**: precisa de uma biblioteca (a instalação de dependência nova foi barrada na sessão que fez o Pix).
 
 ## Contratos e recibos (.docx → PDF)
 Gera o contrato de prestação de serviços fotográficos e o recibo de pagamento a partir dos modelos em [templates/](templates/) (EJ Fotografia). Liga por empresa em Empresa → "Contratos e recibos" (`empresa.prestador.habilitado`); desligado, nenhuma tela mostra nada de contratos.

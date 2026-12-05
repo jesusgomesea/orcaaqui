@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { formatarNumeroOrcamento, formatDateBR, formatMoney, todayStr, uuid } from "@/lib/helpers";
 import { servicoContratoVazio } from "@/lib/orcamento";
 import { linkWhatsApp } from "@/lib/gerador";
+import { gerarPixCopiaECola, pixDaEmpresa } from "@/lib/pix";
 import { PAGAMENTO_LABEL } from "@/lib/documentos/campos";
 import {
   indiceEtapa,
@@ -71,6 +72,23 @@ export function DetalheAgendamento({ agendamentoId, onFechar }: { agendamentoId:
 
   const irPara = (etapa: string) => updateAgendamento(a.id, (x) => mudarEtapa(x, etapa));
   const setServico = (patch: Partial<typeof sc>) => o && updateOrcamento(o.id, { servicoContrato: { ...sc, ...patch } });
+
+  // Cobrança por Pix copia e cola: só em reais e com a chave da empresa válida.
+  const pixEmpresa = moeda === "BRL" ? pixDaEmpresa(empresaAtiva.pix, empresaAtiva.nome) : null;
+  const sinalAberto = Math.max(0, sinal - pago);
+  const cobrarPix = (rotulo: string, valorPix: number) => {
+    if (!pixEmpresa) return;
+    const codigo = gerarPixCopiaECola({ ...pixEmpresa, valor: valorPix, txid: o ? formatarNumeroOrcamento(o.numero) : undefined });
+    const primeiroNome = (cliente?.nome ?? "").trim().split(/\s+/)[0];
+    const texto = `Olá${primeiroNome ? `, ${primeiroNome}` : ""}! Segue o Pix do ${rotulo} de ${$(valorPix)}:
+
+${codigo}
+
+É só copiar e colar no app do banco, em "Pix copia e cola".`;
+    navigator.clipboard?.writeText(codigo).catch(() => {});
+    if (cliente?.telefone) window.open(linkWhatsApp(cliente.telefone, texto), "_blank", "noopener,noreferrer");
+    toast.success(cliente?.telefone ? "Código Pix copiado e WhatsApp aberto." : "Código Pix copiado (o cliente não tem WhatsApp cadastrado).");
+  };
 
   const registrarPagamento = () => {
     if (!o) return;
@@ -253,6 +271,17 @@ export function DetalheAgendamento({ agendamentoId, onFechar }: { agendamentoId:
               <div className="col-span-2 sm:col-span-4"><Label>Descrição</Label><Input value={descricao} onChange={(e) => setDescricao(e.target.value)} placeholder="Ex: Remarcação" /></div>
             )}
           </div>
+          {pixEmpresa && (sinalAberto > 0 || restante > 0) && (
+            <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3">
+              <span className="text-[12.5px] text-text-muted">Cobrar por Pix:</span>
+              {sinalAberto > 0 && sinalAberto < restante && (
+                <Button size="sm" variant="secondary" onClick={() => cobrarPix("sinal", sinalAberto)}>Sinal · {$(sinalAberto)}</Button>
+              )}
+              {restante > 0 && (
+                <Button size="sm" variant="secondary" onClick={() => cobrarPix(pago > 0 ? "restante" : "valor total", restante)}>{pago > 0 ? "Restante" : "Total"} · {$(restante)}</Button>
+              )}
+            </div>
+          )}
           <div className="mt-2 flex items-center justify-between gap-2">
             <p className="text-[11.5px] text-text-muted">
               {empresaAtiva.prestador?.habilitado ? "Recibos: botão \"Contrato e recibos\" do orçamento." : ""}

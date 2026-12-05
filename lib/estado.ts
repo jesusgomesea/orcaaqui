@@ -9,6 +9,7 @@ import { NOVIDADES } from "./changelog";
 import { uuid } from "./helpers";
 import { modelosCronogramaPadrao, normalizarCronograma, normalizarModelosCronograma } from "./cronograma";
 import { normalizarParceria } from "./parceria";
+import { normalizarPix } from "./pix";
 import {
   ETAPA_CANCELADO,
   type Agendamento,
@@ -280,8 +281,11 @@ function numerarOrcamentosLegados(empresa: Empresa): Empresa {
 
 export function mergeEmpresa(parcial: Partial<Empresa>): Empresa {
   const id = parcial.id || uuid();
-  const base = { ...defaultEmpresa(id), ...parcial, id };
+  // Pix passa por normalizarPix: tipo desconhecido ou chave vazia = sem Pix.
+  const { pix: _pix, ...base } = { ...defaultEmpresa(id), ...parcial, id };
+  const pix = normalizarPix(parcial.pix);
   return numerarOrcamentosLegados({
+    ...(pix ? { pix } : {}),
     ...base,
     clientes: Array.isArray(base.clientes) ? base.clientes : [],
     orcamentos: (Array.isArray(base.orcamentos) ? base.orcamentos : []).map((o) => {
