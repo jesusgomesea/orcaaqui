@@ -13,6 +13,14 @@ export interface Novidade {
 
 export const NOVIDADES: Novidade[] = [
   {
+    id: "2026-12-05-04",
+    data: "2026-12-05",
+    tipo: "novidade",
+    titulo: "Lembrete para pedir retorno do cliente",
+    descricao:
+      "O Painel agora mostra os orçamentos \"Aguardando resposta\". Os que estão há alguns dias sem resposta (3, por padrão — ajuste em Empresa → Orçamento e agenda) ficam em destaque, e \"Pedir retorno\" abre o WhatsApp do cliente com uma mensagem pronta e educada. O app anota o retorno e só volta a lembrar depois do mesmo prazo.",
+  },
+  {
     id: "2026-12-05-03",
     data: "2026-12-05",
     tipo: "novidade",

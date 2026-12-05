@@ -60,7 +60,7 @@ Forma dos dados (as interfaces vivem em [lib/tipos.ts](lib/tipos.ts)):
       desconto, descontoTipo /* "valor" | "percentual" */, acrescimo,
       condicoes, observacoes,
       status /* rascunho | enviado | aprovado | recusado */,
-      servicoContrato? /* data, horários e local do serviço moram aqui */,
+      servicoContrato? /* data, horários e local do serviço moram aqui */, ultimoContato? /* AAAA-MM-DD do último retorno */,
       pagamentos?: [{ id, tipo /* sinal | restante | integral | outro */, valor, data, forma, descricao? }],
       codigoRef? /* ORC-0012 | EJ-XXXXX */, refEj? /* linha [ref EJ-…] */,
       parceria?: { contrapartidas: [{ id, tipo /* divulgacao | permuta | indicacao | outra */, descricao, quantidade, prazo, valorEstimado, registros: [{ id, data, detalhe }] }] }, sinalPercentual?, origem? /* manual | gerador | colado-ej | colado-orc */,
@@ -70,7 +70,7 @@ Forma dos dados (as interfaces vivem em [lib/tipos.ts](lib/tipos.ts)):
     entradasAvulsas: [{ id, data, descricao, categoria, valor, forma?, observacoes? }],
     prestador?: { habilitado, nome, cpf, endereco, whatsapp, email, pix, modeloVersao },
     config: { sinalPercentual /* 40 */, validadeDias, deslocamentos: [{ id, nome, valor }],
-              etapasAgenda: [{ id, nome, descricao? }], urlTabelaEj?, versaoCatalogo, codigo,
+              etapasAgenda: [{ id, nome, descricao? }], urlTabelaEj?, versaoCatalogo, codigo, diasRetorno? /* 3 */,
               modelosCronograma: [{ id, nome, itens: [{ id, minutos /* relativo ao início; null = sem horário */, titulo, descricao?, dia? }] }] },
     agendamentos: [{ id, criadoEm, atualizadoEm, orcamentoId, clienteId, moeda, etapa, historico,
                      extras: [{ id, descricao, valor }], notas, valorCombinado, sinalPercentual,
@@ -111,7 +111,7 @@ Todas as telas do app ficam no route group `app/(app)/`, cujo layout aplica o po
 **A raiz `/` é pública** ([app/page.tsx](app/page.tsx)) — a landing, fora do route group. O app autenticado começa em `/painel`. Por isso todo destino pós-autenticação aponta para `/painel`, nunca para `/`: `/entrar`, `/nova-senha`, o `handleAuthCallback()` do [ProvedorSessao](components/auth/ProvedorSessao.tsx) e o item "Painel" do [Sidebar](components/layout/Sidebar.tsx). O "Sair" é a exceção — leva de volta para a landing. Quem chega sem sessão numa rota do `(app)` continua caindo em `/entrar` (já queria o app, não a vitrine).
 
 - **`/`** ([app/page.tsx](app/page.tsx)) — Landing pública: hero, recursos, como funciona e CTA para `/entrar`. A página é Server Component só pra poder exportar `metadata` (título/OG, já que o link circula em WhatsApp e redes); o conteúdo é a ilha cliente [components/landing/Landing.tsx](components/landing/Landing.tsx), que lê `useSessao()` apenas pra trocar o CTA por "Ir para o painel" de quem já está logado. Não usa o `StoreProvider`
-- **`/painel`** ([page.tsx](app/(app)/painel/page.tsx)) — Painel: KPIs (inclusive "a receber" e serviços dos próximos 30 dias, de `resumoAgenda`), próximos serviços, gráfico de faturamento (orçado x aprovado, últimos 6 meses, via `recharts`) e tabela de orçamentos "enviados" perto do vencimento
+- **`/painel`** ([page.tsx](app/(app)/painel/page.tsx)) — Painel: KPIs (inclusive "a receber" e serviços dos próximos 30 dias, de `resumoAgenda`), próximos serviços, gráfico de faturamento (orçado x aprovado, últimos 6 meses, via `recharts`) e "Aguardando resposta" ([AguardandoResposta](components/orcamentos/AguardandoResposta.tsx), regras em [lib/followup.ts](lib/followup.ts), testado): enviados ainda válidos; os parados há `config.diasRetorno` dias (padrão 3, 0 desliga) vêm primeiro, e "Pedir retorno" abre o WhatsApp com `mensagemRetorno` e grava `Orcamento.ultimoContato` (o prazo recomeça dali)
 - **`/orcamentos`** — "Montar orçamento" (gerador, ver abaixo) e CRUD completo com itens dinâmicos (com seletor de serviço do catálogo pra autopreencher), desconto em valor/%, acréscimo, moeda por orçamento, PDF (impressão), texto pronto pro WhatsApp (`wa.me`), duplicar
 - **`/agenda`** ([page.tsx](app/(app)/agenda/page.tsx)) — visão Lista (abas Agenda/Entregues/Cancelados) ou Calendário do mês, exportar .ics, busca, números (aguardando, próximos 30 dias, a receber), **Colar orçamento** e detalhe (etapas, data/local, valor combinado, extras, pagamentos, notas). Ver "Agenda e colar orçamento"
 - **`/financeiro`** ([page.tsx](app/(app)/financeiro/page.tsx)) — mês a mês: recebido, saídas e saldo; abas Saídas (CRUD), Entradas (pagamentos do mês + entradas avulsas, com CRUD das avulsas) e Por categoria. Ver "Financeiro"

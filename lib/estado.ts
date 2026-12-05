@@ -141,6 +141,9 @@ function normalizarConfig(bruto: unknown, empresaId: string): ConfigEmpresa {
     versaoCatalogo: Math.max(1, Math.round(numeroOu(bruto.versaoCatalogo, 1))),
     codigo: CODIGO_VALIDO.test(codigo) ? codigo : padrao.codigo,
     modelosCronograma: normalizarModelosCronograma(bruto.modelosCronograma),
+    ...(typeof bruto.diasRetorno === "number" && Number.isFinite(bruto.diasRetorno)
+      ? { diasRetorno: Math.min(60, Math.max(0, Math.round(bruto.diasRetorno))) }
+      : {}),
   };
 }
 

@@ -9,13 +9,12 @@ import { resumoMes, saidasPorCategoria, serieMensal } from "@/lib/financeiro";
 import { cn } from "@/lib/utils";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useStore } from "@/lib/store";
+import { AguardandoResposta } from "@/components/orcamentos/AguardandoResposta";
 import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { TableWrap, Table, Thead, Th, Tr, Td } from "@/components/ui/table";
 import {
-  todayStr, addDaysStr, formatDateBR, formatMoney,
-  formatarNumeroOrcamento, calcOrcamentoTotais, STATUS_LABEL, STATUS_TONE, statusEfetivo,
+  todayStr, formatDateBR, formatMoney, calcOrcamentoTotais, statusEfetivo,
 } from "@/lib/helpers";
 import type { CodigoMoeda, Orcamento } from "@/lib/tipos";
 
@@ -75,11 +74,6 @@ export default function PainelPage() {
 
   const pendentes = orcamentosComStatus.filter((o) => o.statusAtual === "rascunho" || o.statusAtual === "enviado");
 
-  const venceLogo = orcamentosComStatus
-    .filter((o) => o.statusAtual === "enviado")
-    .map((o) => ({ ...o, validoAte: addDaysStr(o.data, o.validadeDias || 0) }))
-    .sort((a, b) => (a.validoAte < b.validoAte ? -1 : 1))
-    .slice(0, 6);
 
   const agenda = resumoAgenda(empresaAtiva, hoje);
   const dadosGrafico = faturamentoPorMes(empresaAtiva.orcamentos);
@@ -231,50 +225,7 @@ export default function PainelPage() {
         )}
       </Card>
 
-      <Card>
-        <h2 className="mb-3 text-[15px] font-bold text-text">Próximos a vencer</h2>
-        {venceLogo.length === 0 ? (
-          <EmptyState message="Nenhum orçamento enviado aguardando resposta." />
-        ) : (
-          <>
-          <ul className="-mx-1 divide-y divide-border md:hidden">
-            {venceLogo.map((o) => {
-              const cliente = empresaAtiva.clientes.find((c) => c.id === o.clienteId);
-              const { total } = calcOrcamentoTotais(o.itens, o.desconto, o.descontoTipo, o.acrescimo);
-              return (
-                <li key={o.id} className="flex items-center justify-between gap-3 px-1 py-2.5">
-                  <div className="min-w-0">
-                    <div className="truncate text-[13px] font-semibold text-text">{formatarNumeroOrcamento(o.numero)} · {cliente?.nome || "-"}</div>
-                    <div className="text-[12px] text-text-muted">vence {formatDateBR(o.validoAte)}</div>
-                  </div>
-                  <div className="shrink-0 text-[13px] font-semibold text-text">{formatMoney(total, o.moeda || moeda)}</div>
-                </li>
-              );
-            })}
-          </ul>
-          <TableWrap className="hidden md:block">
-            <Table>
-              <Thead><tr><Th>Número</Th><Th>Cliente</Th><Th>Válido até</Th><Th>Total</Th><Th>Status</Th></tr></Thead>
-              <tbody>
-                {venceLogo.map((o) => {
-                  const cliente = empresaAtiva.clientes.find((c) => c.id === o.clienteId);
-                  const { total } = calcOrcamentoTotais(o.itens, o.desconto, o.descontoTipo, o.acrescimo);
-                  return (
-                    <Tr key={o.id}>
-                      <Td className="font-semibold">{formatarNumeroOrcamento(o.numero)}</Td>
-                      <Td>{cliente?.nome || "-"}</Td>
-                      <Td>{formatDateBR(o.validoAte)}</Td>
-                      <Td>{formatMoney(total, o.moeda || moeda)}</Td>
-                      <Td><Badge tone={STATUS_TONE[o.statusAtual]}>{STATUS_LABEL[o.statusAtual]}</Badge></Td>
-                    </Tr>
-                  );
-                })}
-              </tbody>
-            </Table>
-          </TableWrap>
-          </>
-        )}
-      </Card>
+      <AguardandoResposta />
     </div>
   );
 }

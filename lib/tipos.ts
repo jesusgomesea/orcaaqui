@@ -91,6 +91,8 @@ export interface Orcamento {
   observacoes: string;
   status: StatusOrcamento;
   servicoContrato?: ServicoContrato;
+  /** AAAA-MM-DD do último "retorno" (follow-up) enviado ao cliente. */
+  ultimoContato?: string;
   pagamentos?: Pagamento[];
   /**
    * Código que vai na linha `[ref …]` da mensagem: `ORC-0012` (gerado aqui) ou
@@ -229,6 +231,8 @@ export interface ConfigEmpresa {
   versaoCatalogo: number;
   /** Código curto da empresa, que vai na `[ref]` como `e=`. */
   codigo: string;
+  /** Dias sem resposta até um orçamento enviado pedir retorno (0 = não lembrar). Ausente = 3. */
+  diasRetorno?: number;
   /** Modelos de cronograma do evento. Conta antiga ganha os de exemplo. */
   modelosCronograma: ModeloCronograma[];
 }

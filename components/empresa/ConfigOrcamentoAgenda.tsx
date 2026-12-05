@@ -11,6 +11,7 @@ import { Input, Label } from "@/components/ui/input";
 import { codigoServicoLivre, ETAPAS_PADRAO } from "@/lib/estado";
 import { formatMoney, uuid } from "@/lib/helpers";
 import { buscarCatalogoEj, URL_SUGERIDA_EJ } from "@/lib/ej";
+import { DIAS_RETORNO_PADRAO } from "@/lib/followup";
 import type { EtapaAgenda, FaixaDeslocamento } from "@/lib/tipos";
 
 const legenda = "mb-3 px-1 text-xs font-semibold uppercase tracking-wide text-text-muted";
@@ -113,6 +114,17 @@ export function ConfigOrcamentoAgenda() {
               value={c.validadeDias}
               onChange={(e) => updateConfig({ validadeDias: Math.max(1, Math.round(Number(e.target.value) || 1)) })}
             />
+          </div>
+          <div>
+            <Label>Pedir retorno após (dias sem resposta)</Label>
+            <Input
+              type="number"
+              min="0"
+              max="60"
+              value={c.diasRetorno ?? DIAS_RETORNO_PADRAO}
+              onChange={(e) => updateConfig({ diasRetorno: Math.min(60, Math.max(0, Math.round(Number(e.target.value) || 0))) })}
+            />
+            <p className="mt-1 text-[11.5px] text-text-muted">O Painel destaca o orçamento enviado e oferece a mensagem de retorno pelo WhatsApp. 0 = não lembrar.</p>
           </div>
         </div>
 
