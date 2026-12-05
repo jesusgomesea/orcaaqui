@@ -13,6 +13,14 @@ export interface Novidade {
 
 export const NOVIDADES: Novidade[] = [
   {
+    id: "2026-12-05-07",
+    data: "2026-12-05",
+    tipo: "novidade",
+    titulo: "Equipe e freelancers",
+    descricao:
+      "Cadastre quem trabalha com você em Empresa → Equipe e freelancers (função, WhatsApp e valor de costume). No detalhe de cada trabalho da Agenda, escale a pessoa, mande os detalhes pelo WhatsApp (data, local, função, valor e cronograma) e marque \"Paguei\": o pagamento vira uma saída ligada ao trabalho, e o \"Custos e resultado\" já mostra o lucro de verdade.",
+  },
+  {
     id: "2026-12-05-06",
     data: "2026-12-05",
     tipo: "novidade",

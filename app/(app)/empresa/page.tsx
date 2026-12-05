@@ -7,6 +7,7 @@ import { updateUser } from "@netlify/identity";
 import { useStore } from "@/lib/store";
 import { ConfigOrcamentoAgenda } from "@/components/empresa/ConfigOrcamentoAgenda";
 import { PixEmpresaCampos } from "@/components/empresa/PixEmpresaCampos";
+import { EquipeEmpresa } from "@/components/empresa/EquipeEmpresa";
 import { useSessao } from "@/components/auth/ProvedorSessao";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -369,6 +370,8 @@ export default function ConfigPage() {
       </Card>
 
       <ConfigOrcamentoAgenda />
+
+      <EquipeEmpresa />
 
       <PrestadorSection />
 

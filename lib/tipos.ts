@@ -317,6 +317,8 @@ export interface Agendamento {
   cronograma?: ItemCronograma[];
   /** Checklist do trabalho (materiais, conferências). Ausente = vazio. */
   checklist?: ItemChecklist[];
+  /** Equipe escalada para o trabalho. Ausente = ninguém. */
+  equipe?: EscalaEquipe[];
 }
 
 /**
@@ -370,6 +372,26 @@ export interface EntradaAvulsa {
   observacoes?: string;
 }
 
+/** Pessoa que a empresa chama para trabalhar (assistente, freelancer, ajudante). */
+export interface MembroEquipe {
+  id: string;
+  nome: string;
+  telefone: string;
+  /** Função de costume (ex.: assistente, eletricista). */
+  funcao: string;
+  /** Valor de costume por trabalho. */
+  valorPadrao?: number;
+}
+
+/** Quem vai num trabalho, com quanto recebe. Pago = existe a saída `saidaId`. */
+export interface EscalaEquipe {
+  id: string;
+  membroId: string;
+  funcao: string;
+  valor: number;
+  saidaId?: string;
+}
+
 export type TipoChavePix = "cpf" | "telefone" | "email" | "aleatoria";
 
 /** Chave Pix da empresa, para gerar o "Pix copia e cola" (lib/pix.ts). */
@@ -404,6 +426,8 @@ export interface Empresa {
   agendamentos: Agendamento[];
   saidas: Saida[];
   entradasAvulsas: EntradaAvulsa[];
+  /** Equipe e freelancers da empresa. */
+  equipe: MembroEquipe[];
   /** Contador monotônico de `Orcamento.numero`. Nunca reaproveita número de excluído. */
   proximoNumero: number;
 }

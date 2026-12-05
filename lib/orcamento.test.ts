@@ -24,6 +24,7 @@ const empresa = {
   agendamentos: [],
   saidas: [],
   entradasAvulsas: [],
+  equipe: [],
   proximoNumero: 2,
 } satisfies Empresa;
 

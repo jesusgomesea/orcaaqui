@@ -14,6 +14,7 @@ import type { CodigoMoeda, Empresa, EntradaAvulsa, Orcamento, Saida, TipoPagamen
 export const CATEGORIAS_SAIDA = [
   "Equipamento",
   "Deslocamento",
+  "Equipe e freelancers",
   "Software e assinaturas",
   "Marketing",
   "Impressão e produtos",

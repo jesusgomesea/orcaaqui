@@ -10,6 +10,7 @@ import { uuid } from "./helpers";
 import { modelosCronogramaPadrao, normalizarCronograma, normalizarModelosCronograma } from "./cronograma";
 import { modelosChecklistPadrao, normalizarChecklist, normalizarModelosChecklist } from "./checklist";
 import { normalizarParcelas, normalizarRecorrencia } from "./parcelas";
+import { normalizarEquipe, normalizarEscala } from "./equipe";
 import { normalizarParceria } from "./parceria";
 import { normalizarPix } from "./pix";
 import {
@@ -97,6 +98,7 @@ export function defaultEmpresa(id: string = uuid()): Empresa {
     agendamentos: [],
     saidas: [],
     entradasAvulsas: [],
+    equipe: [],
     proximoNumero: 1,
   };
 }
@@ -249,6 +251,7 @@ function normalizarAgendamentos(brutos: unknown): Agendamento[] {
         .filter((h) => h.etapa && h.em);
       const cronograma = normalizarCronograma(a.cronograma);
       const checklist = normalizarChecklist(a.checklist);
+      const equipe = normalizarEscala(a.equipe);
       return {
         id: a.id as string,
         criadoEm,
@@ -266,6 +269,7 @@ function normalizarAgendamentos(brutos: unknown): Agendamento[] {
         sinalPercentual: Math.min(100, Math.max(0, numeroOu(a.sinalPercentual, SINAL_PADRAO))),
         ...(cronograma.length ? { cronograma } : {}),
         ...(checklist.length ? { checklist } : {}),
+        ...(equipe.length ? { equipe } : {}),
       };
     });
 }
@@ -322,6 +326,7 @@ export function mergeEmpresa(parcial: Partial<Empresa>): Empresa {
     agendamentos: normalizarAgendamentos(parcial.agendamentos),
     saidas: normalizarSaidas(parcial.saidas),
     entradasAvulsas: normalizarEntradasAvulsas(parcial.entradasAvulsas),
+    equipe: normalizarEquipe(parcial.equipe),
   });
 }
 

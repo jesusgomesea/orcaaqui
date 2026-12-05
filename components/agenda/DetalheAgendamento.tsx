@@ -6,6 +6,7 @@ import { CalendarPlus, Check, MessageCircle, Plus, Trash2, X } from "lucide-reac
 import { useStore } from "@/lib/store";
 import { CronogramaEvento } from "@/components/agenda/CronogramaEvento";
 import { ChecklistTrabalho } from "@/components/agenda/ChecklistTrabalho";
+import { EquipeTrabalho } from "@/components/agenda/EquipeTrabalho";
 import { AcompanharParceria } from "@/components/parceria/AcompanharParceria";
 import { ResultadoTrabalho } from "@/components/financeiro/ResultadoTrabalho";
 import { PlanoPagamento } from "@/components/financeiro/PlanoPagamento";
@@ -183,6 +184,7 @@ ${codigo}
 
       <CronogramaEvento agendamento={a} horarioInicio={sc.horarioInicio} dataServico={sc.dataServico} />
       <ChecklistTrabalho agendamento={a} />
+      <EquipeTrabalho agendamento={a} orcamento={o} />
 
       {/* Valores */}
       <section className="mb-4 rounded-2xl border border-border p-3.5 text-[13px]">
