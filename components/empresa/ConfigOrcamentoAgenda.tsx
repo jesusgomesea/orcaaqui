@@ -4,6 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { useStore } from "@/lib/store";
+import { ModelosCronograma } from "@/components/empresa/ModelosCronograma";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
@@ -22,7 +23,8 @@ function idNovo(existentes: string[]): string {
 }
 
 /**
- * Sinal, validade, faixas de deslocamento, etapas da agenda e a ligação com a
+ * Sinal, validade, faixas de deslocamento, etapas da agenda, modelos de
+ * cronograma e a ligação com a
  * tabela do EJ. Tudo em `empresa.config`.
  */
 export function ConfigOrcamentoAgenda() {
@@ -196,6 +198,8 @@ export function ConfigOrcamentoAgenda() {
             </Button>
           </div>
         </div>
+
+        <ModelosCronograma />
 
         <div className="mt-5">
           <div className="mb-1.5 text-[13px] font-semibold text-text">Tabela do EJ Fotografia</div>

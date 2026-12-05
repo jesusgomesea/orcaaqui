@@ -7,6 +7,7 @@
 
 import { NOVIDADES } from "./changelog";
 import { uuid } from "./helpers";
+import { modelosCronogramaPadrao, normalizarCronograma, normalizarModelosCronograma } from "./cronograma";
 import { normalizarParceria } from "./parceria";
 import {
   ETAPA_CANCELADO,
@@ -66,6 +67,7 @@ export function configPadrao(empresaId: string): ConfigEmpresa {
     etapasAgenda: ETAPAS_PADRAO.map((e) => ({ ...e })),
     versaoCatalogo: 1,
     codigo: codigoDeId(empresaId, 5),
+    modelosCronograma: modelosCronogramaPadrao(),
   };
 }
 
@@ -137,6 +139,7 @@ function normalizarConfig(bruto: unknown, empresaId: string): ConfigEmpresa {
     ...(url ? { urlTabelaEj: url } : {}),
     versaoCatalogo: Math.max(1, Math.round(numeroOu(bruto.versaoCatalogo, 1))),
     codigo: CODIGO_VALIDO.test(codigo) ? codigo : padrao.codigo,
+    modelosCronograma: normalizarModelosCronograma(bruto.modelosCronograma),
   };
 }
 
@@ -235,6 +238,7 @@ function normalizarAgendamentos(brutos: unknown): Agendamento[] {
         .filter(ehObjeto)
         .map((h) => ({ etapa: textoOu(h.etapa), em: textoOu(h.em) }))
         .filter((h) => h.etapa && h.em);
+      const cronograma = normalizarCronograma(a.cronograma);
       return {
         id: a.id as string,
         criadoEm,
@@ -250,6 +254,7 @@ function normalizarAgendamentos(brutos: unknown): Agendamento[] {
         notas: textoOu(a.notas),
         valorCombinado: typeof a.valorCombinado === "number" && Number.isFinite(a.valorCombinado) ? a.valorCombinado : null,
         sinalPercentual: Math.min(100, Math.max(0, numeroOu(a.sinalPercentual, SINAL_PADRAO))),
+        ...(cronograma.length ? { cronograma } : {}),
       };
     });
 }

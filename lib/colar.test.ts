@@ -22,6 +22,7 @@ function empresaBase(): Empresa {
       etapasAgenda: [],
       versaoCatalogo: 2,
       codigo: "EMPR5",
+      modelosCronograma: [],
     },
   });
 }

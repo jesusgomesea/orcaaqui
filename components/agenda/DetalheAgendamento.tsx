@@ -4,6 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Check, MessageCircle, Plus, Trash2, X } from "lucide-react";
 import { useStore } from "@/lib/store";
+import { CronogramaEvento } from "@/components/agenda/CronogramaEvento";
 import { AcompanharParceria } from "@/components/parceria/AcompanharParceria";
 import { ResultadoTrabalho } from "@/components/financeiro/ResultadoTrabalho";
 import { Button } from "@/components/ui/button";
@@ -143,6 +144,8 @@ export function DetalheAgendamento({ agendamentoId, onFechar }: { agendamentoId:
           <div className="col-span-2"><Label>Local</Label><Input value={sc.local} onChange={(e) => setServico({ local: e.target.value })} /></div>
         </section>
       )}
+
+      <CronogramaEvento agendamento={a} horarioInicio={sc.horarioInicio} />
 
       {/* Valores */}
       <section className="mb-4 rounded-2xl border border-border p-3.5 text-[13px]">

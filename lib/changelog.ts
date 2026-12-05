@@ -13,6 +13,14 @@ export interface Novidade {
 
 export const NOVIDADES: Novidade[] = [
   {
+    id: "2026-12-04-02",
+    data: "2026-12-04",
+    tipo: "novidade",
+    titulo: "Cronograma do trabalho na Agenda",
+    descricao:
+      "No detalhe de cada agendamento há agora o \"Cronograma\": os momentos do dia com horário — montagem, início, intervalo, entrega; ou, num casamento, cerimônia, fotos em família e recepção. Escolha um modelo e clique em \"Usar modelo\": os horários saem do horário de início do serviço. Depois ajuste, acrescente ou remova momentos à vontade. Os modelos (Evento, Casamento e Atendimento no local vêm de exemplo) ficam em Empresa → Orçamento e agenda, com horários relativos ao início, como -2h ou +45min, e servem para qualquer área.",
+  },
+  {
     id: "2026-12-04-01",
     data: "2026-12-04",
     tipo: "novidade",

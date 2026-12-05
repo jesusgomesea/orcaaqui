@@ -193,10 +193,26 @@ describe("normalizar — campos novos com valores ruins", () => {
     const etapas = [{ id: "a", nome: "A" }, { id: "b", nome: "B" }];
     const e = mergeEmpresa({
       id: "x",
-      config: { sinalPercentual: 30, validadeDias: 10, deslocamentos: [], etapasAgenda: etapas, versaoCatalogo: 7, codigo: "ABCDE" },
+      config: { sinalPercentual: 30, validadeDias: 10, deslocamentos: [], etapasAgenda: etapas, versaoCatalogo: 7, codigo: "ABCDE", modelosCronograma: [] },
     });
     expect(e.config).toMatchObject({ sinalPercentual: 30, validadeDias: 10, versaoCatalogo: 7, codigo: "ABCDE" });
     expect(e.config.etapasAgenda.map((x) => x.id)).toEqual(["a", "b"]);
+    // Quem apagou os modelos de exemplo não os vê voltar.
+    expect(e.config.modelosCronograma).toEqual([]);
+  });
+
+  test("conta antiga ganha os modelos de cronograma de exemplo; cronograma do agendamento é limpo", () => {
+    const e = mergeEmpresa({
+      id: "x",
+      config: { sinalPercentual: 40 } as never,
+      agendamentos: [
+        { id: "a1", orcamentoId: "o1", cronograma: [{ id: "c1", horario: "16:00", titulo: "Cerimônia" }, { horario: "99:99", titulo: " Festa " }, { titulo: "" }] },
+        { id: "a2", orcamentoId: "o2" },
+      ] as never,
+    });
+    expect(e.config.modelosCronograma.map((m) => m.nome)).toEqual(["Evento", "Casamento", "Atendimento no local"]);
+    expect(e.agendamentos[0].cronograma).toMatchObject([{ id: "c1", horario: "16:00", titulo: "Cerimônia" }, { horario: "", titulo: "Festa" }]);
+    expect("cronograma" in e.agendamentos[1]).toBe(false);
   });
 
   test("agendamentos: descarta lixo e completa os campos", () => {

@@ -186,6 +186,31 @@ export interface EtapaAgenda {
   descricao?: string;
 }
 
+/** Momento do cronograma de um trabalho (ex.: 16:00 Cerimônia). */
+export interface ItemCronograma {
+  id: string;
+  /** HH:MM; vazio = sem horário definido. */
+  horario: string;
+  titulo: string;
+  descricao?: string;
+}
+
+/** Momento de um modelo de cronograma, com o horário relativo ao início do serviço. */
+export interface ItemModeloCronograma {
+  id: string;
+  /** Minutos a partir do horário de início (negativo = antes); null = sem horário. */
+  minutos: number | null;
+  titulo: string;
+  descricao?: string;
+}
+
+/** Cronograma pronto por tipo de evento (Casamento, Ensaio…), aplicado com 1 clique. */
+export interface ModeloCronograma {
+  id: string;
+  nome: string;
+  itens: ItemModeloCronograma[];
+}
+
 export interface ConfigEmpresa {
   /** % do sinal, arredondado para cima em reais inteiros. Padrão 40. */
   sinalPercentual: number;
@@ -200,6 +225,8 @@ export interface ConfigEmpresa {
   versaoCatalogo: number;
   /** Código curto da empresa, que vai na `[ref]` como `e=`. */
   codigo: string;
+  /** Modelos de cronograma do evento. Conta antiga ganha os de exemplo. */
+  modelosCronograma: ModeloCronograma[];
 }
 
 export const ETAPA_CANCELADO = "cancelado";
@@ -234,6 +261,8 @@ export interface Agendamento {
   valorCombinado: number | null;
   /** % do sinal gravado na criação: mudar a configuração depois não muda o combinado. */
   sinalPercentual: number;
+  /** Cronograma do evento ou ensaio (só o prestador vê). Ausente = vazio. */
+  cronograma?: ItemCronograma[];
 }
 
 /**
