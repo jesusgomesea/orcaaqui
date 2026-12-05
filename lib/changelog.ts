@@ -13,6 +13,14 @@ export interface Novidade {
 
 export const NOVIDADES: Novidade[] = [
   {
+    id: "2026-12-05-02",
+    data: "2026-12-05",
+    tipo: "novidade",
+    titulo: "Relatórios e planilha do financeiro para o contador",
+    descricao:
+      "No Financeiro, a aba \"Relatórios\" mostra quantos orçamentos viraram trabalho (taxa de conversão), o total aprovado, o ticket médio, os serviços e produtos mais vendidos e os clientes que voltaram — no mês, nos últimos 3 ou 12 meses ou no ano. E os botões \"CSV do mês\" e \"CSV do ano\" baixam todas as entradas e saídas numa planilha que abre direto no Excel, pronta para mandar ao contador.",
+  },
+  {
     id: "2026-12-05-01",
     data: "2026-12-05",
     tipo: "novidade",

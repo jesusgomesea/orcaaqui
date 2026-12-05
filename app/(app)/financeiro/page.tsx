@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { ArrowDownCircle, ArrowUpCircle, ChevronLeft, ChevronRight, Pencil, Scale, Trash2, type LucideIcon } from "lucide-react";
+import { ArrowDownCircle, ArrowUpCircle, ChevronLeft, ChevronRight, Download, Pencil, Scale, Trash2, type LucideIcon } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -11,10 +11,12 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { FormSaida, saidaVazia, type SaidaForm } from "@/components/financeiro/FormSaida";
+import { Relatorios } from "@/components/financeiro/Relatorios";
 import { FormEntradaAvulsa, entradaAvulsaVazia, type EntradaAvulsaForm } from "@/components/financeiro/FormEntradaAvulsa";
 import { entradas, resumoMes, rotuloMes, saidasOrdenadas, saidasPorCategoria } from "@/lib/financeiro";
 import { PAGAMENTO_LABEL } from "@/lib/documentos/campos";
-import { formatDateBR, formatMoney, formatarNumeroOrcamento, todayStr } from "@/lib/helpers";
+import { downloadFile, formatDateBR, formatMoney, formatarNumeroOrcamento, todayStr } from "@/lib/helpers";
+import { financeiroParaCsv, nomeArquivoFinanceiro, periodoDoMesOuAno } from "@/lib/relatorios";
 import { cn } from "@/lib/utils";
 
 /** "2026-11" deslocado em `delta` meses. */
@@ -61,6 +63,12 @@ export default function FinanceiroPage() {
     return o ? `${formatarNumeroOrcamento(o.numero)} · ${nomeCliente(o.clienteId)}` : "";
   };
 
+  /** Planilha para o contador: o mês na tela ou o ano dele inteiro. */
+  const exportar = (mesOuAno: string) => {
+    downloadFile(nomeArquivoFinanceiro(empresaAtiva.nome, mesOuAno), financeiroParaCsv(empresaAtiva, periodoDoMesOuAno(mesOuAno)), "text/csv");
+    toast.success("Planilha do financeiro baixada.");
+  };
+
   const excluir = (id: string, descricao: string) => {
     if (!confirm(`Excluir a saída "${descricao}"?`)) return;
     removeSaida(id);
@@ -90,7 +98,7 @@ export default function FinanceiroPage() {
         </div>
       </div>
 
-      <div className="mb-4 flex items-center gap-2">
+      <div className="mb-4 flex flex-wrap items-center gap-2">
         <Button variant="secondary" size="sm" onClick={() => setMes(mudarMes(mes, -1))} aria-label="Mês anterior">
           <ChevronLeft className="h-4 w-4" strokeWidth={1.8} />
         </Button>
@@ -101,6 +109,14 @@ export default function FinanceiroPage() {
         {mes !== mesAtual && (
           <Button variant="ghost" size="sm" onClick={() => setMes(mesAtual)}>Mês atual</Button>
         )}
+        <div className="ml-auto flex gap-1.5">
+          <Button variant="secondary" size="sm" onClick={() => exportar(mes)} title="Entradas e saídas do mês, para o contador">
+            <Download className="h-3.5 w-3.5" strokeWidth={1.8} /> CSV do mês
+          </Button>
+          <Button variant="secondary" size="sm" onClick={() => exportar(mes.slice(0, 4))} title="Entradas e saídas do ano inteiro">
+            CSV de {mes.slice(0, 4)}
+          </Button>
+        </div>
       </div>
 
       <div className="mb-5 grid grid-cols-2 gap-2.5 sm:gap-3.5 lg:grid-cols-3">
@@ -124,6 +140,7 @@ export default function FinanceiroPage() {
           <TabsTrigger value="saidas">Saídas</TabsTrigger>
           <TabsTrigger value="entradas">Entradas</TabsTrigger>
           <TabsTrigger value="categorias">Por categoria</TabsTrigger>
+          <TabsTrigger value="relatorios">Relatórios</TabsTrigger>
         </TabsList>
 
         <TabsContent value="saidas">
@@ -234,6 +251,9 @@ export default function FinanceiroPage() {
               </ul>
             )}
           </Card>
+        </TabsContent>
+        <TabsContent value="relatorios">
+          <Relatorios />
         </TabsContent>
       </Tabs>
 
