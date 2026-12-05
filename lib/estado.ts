@@ -8,6 +8,7 @@
 import { NOVIDADES } from "./changelog";
 import { uuid } from "./helpers";
 import { modelosCronogramaPadrao, normalizarCronograma, normalizarModelosCronograma } from "./cronograma";
+import { modelosChecklistPadrao, normalizarChecklist, normalizarModelosChecklist } from "./checklist";
 import { normalizarParceria } from "./parceria";
 import { normalizarPix } from "./pix";
 import {
@@ -69,6 +70,7 @@ export function configPadrao(empresaId: string): ConfigEmpresa {
     versaoCatalogo: 1,
     codigo: codigoDeId(empresaId, 5),
     modelosCronograma: modelosCronogramaPadrao(),
+    modelosChecklist: modelosChecklistPadrao(),
   };
 }
 
@@ -141,6 +143,7 @@ function normalizarConfig(bruto: unknown, empresaId: string): ConfigEmpresa {
     versaoCatalogo: Math.max(1, Math.round(numeroOu(bruto.versaoCatalogo, 1))),
     codigo: CODIGO_VALIDO.test(codigo) ? codigo : padrao.codigo,
     modelosCronograma: normalizarModelosCronograma(bruto.modelosCronograma),
+    modelosChecklist: normalizarModelosChecklist(bruto.modelosChecklist),
     ...(typeof bruto.diasRetorno === "number" && Number.isFinite(bruto.diasRetorno)
       ? { diasRetorno: Math.min(60, Math.max(0, Math.round(bruto.diasRetorno))) }
       : {}),
@@ -243,6 +246,7 @@ function normalizarAgendamentos(brutos: unknown): Agendamento[] {
         .map((h) => ({ etapa: textoOu(h.etapa), em: textoOu(h.em) }))
         .filter((h) => h.etapa && h.em);
       const cronograma = normalizarCronograma(a.cronograma);
+      const checklist = normalizarChecklist(a.checklist);
       return {
         id: a.id as string,
         criadoEm,
@@ -259,6 +263,7 @@ function normalizarAgendamentos(brutos: unknown): Agendamento[] {
         valorCombinado: typeof a.valorCombinado === "number" && Number.isFinite(a.valorCombinado) ? a.valorCombinado : null,
         sinalPercentual: Math.min(100, Math.max(0, numeroOu(a.sinalPercentual, SINAL_PADRAO))),
         ...(cronograma.length ? { cronograma } : {}),
+        ...(checklist.length ? { checklist } : {}),
       };
     });
 }

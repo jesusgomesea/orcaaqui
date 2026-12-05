@@ -217,6 +217,20 @@ export interface ModeloCronograma {
   itens: ItemModeloCronograma[];
 }
 
+/** Item do checklist de um trabalho. */
+export interface ItemChecklist {
+  id: string;
+  texto: string;
+  feito: boolean;
+}
+
+/** Checklist pronto (Antes do serviço, Materiais, Entrega…), somado ao do trabalho com 1 clique. */
+export interface ModeloChecklist {
+  id: string;
+  nome: string;
+  itens: { id: string; texto: string }[];
+}
+
 export interface ConfigEmpresa {
   /** % do sinal, arredondado para cima em reais inteiros. Padrão 40. */
   sinalPercentual: number;
@@ -235,6 +249,8 @@ export interface ConfigEmpresa {
   diasRetorno?: number;
   /** Modelos de cronograma do evento. Conta antiga ganha os de exemplo. */
   modelosCronograma: ModeloCronograma[];
+  /** Modelos de checklist. Conta antiga ganha os de exemplo. */
+  modelosChecklist: ModeloChecklist[];
 }
 
 export const ETAPA_CANCELADO = "cancelado";
@@ -271,6 +287,8 @@ export interface Agendamento {
   sinalPercentual: number;
   /** Cronograma do evento ou ensaio (só o prestador vê). Ausente = vazio. */
   cronograma?: ItemCronograma[];
+  /** Checklist do trabalho (materiais, conferências). Ausente = vazio. */
+  checklist?: ItemChecklist[];
 }
 
 /**

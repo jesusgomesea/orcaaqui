@@ -193,7 +193,7 @@ describe("normalizar — campos novos com valores ruins", () => {
     const etapas = [{ id: "a", nome: "A" }, { id: "b", nome: "B" }];
     const e = mergeEmpresa({
       id: "x",
-      config: { sinalPercentual: 30, validadeDias: 10, deslocamentos: [], etapasAgenda: etapas, versaoCatalogo: 7, codigo: "ABCDE", modelosCronograma: [] },
+      config: { sinalPercentual: 30, validadeDias: 10, deslocamentos: [], etapasAgenda: etapas, versaoCatalogo: 7, codigo: "ABCDE", modelosCronograma: [], modelosChecklist: [] },
     });
     expect(e.config).toMatchObject({ sinalPercentual: 30, validadeDias: 10, versaoCatalogo: 7, codigo: "ABCDE" });
     expect(e.config.etapasAgenda.map((x) => x.id)).toEqual(["a", "b"]);

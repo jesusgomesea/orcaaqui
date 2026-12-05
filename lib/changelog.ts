@@ -13,6 +13,14 @@ export interface Novidade {
 
 export const NOVIDADES: Novidade[] = [
   {
+    id: "2026-12-05-05",
+    data: "2026-12-05",
+    tipo: "novidade",
+    titulo: "Checklist de cada trabalho",
+    descricao:
+      "No detalhe de cada agendamento há um checklist: o que levar, o que conferir antes e na entrega. Marque conforme for fazendo — a lista da Agenda mostra quanto já foi feito. Use \"Somar modelo\" para trazer listas prontas (Antes do serviço, Materiais e equipamentos, Entrega), que você edita ou cria em Empresa → Orçamento e agenda.",
+  },
+  {
     id: "2026-12-05-04",
     data: "2026-12-05",
     tipo: "novidade",

@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { ModelosCronograma } from "@/components/empresa/ModelosCronograma";
+import { ModelosChecklist } from "@/components/empresa/ModelosChecklist";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
@@ -212,6 +213,8 @@ export function ConfigOrcamentoAgenda() {
         </div>
 
         <ModelosCronograma />
+
+        <ModelosChecklist />
 
         <div className="mt-5">
           <div className="mb-1.5 text-[13px] font-semibold text-text">Tabela do EJ Fotografia</div>

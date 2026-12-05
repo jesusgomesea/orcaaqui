@@ -23,6 +23,7 @@ function empresaBase(): Empresa {
       versaoCatalogo: 2,
       codigo: "EMPR5",
       modelosCronograma: [],
+      modelosChecklist: [],
     },
   });
 }

@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { CalendarPlus, Check, MessageCircle, Plus, Trash2, X } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { CronogramaEvento } from "@/components/agenda/CronogramaEvento";
+import { ChecklistTrabalho } from "@/components/agenda/ChecklistTrabalho";
 import { AcompanharParceria } from "@/components/parceria/AcompanharParceria";
 import { ResultadoTrabalho } from "@/components/financeiro/ResultadoTrabalho";
 import { Button } from "@/components/ui/button";
@@ -180,6 +181,7 @@ ${codigo}
       )}
 
       <CronogramaEvento agendamento={a} horarioInicio={sc.horarioInicio} dataServico={sc.dataServico} />
+      <ChecklistTrabalho agendamento={a} />
 
       {/* Valores */}
       <section className="mb-4 rounded-2xl border border-border p-3.5 text-[13px]">

@@ -71,10 +71,12 @@ Forma dos dados (as interfaces vivem em [lib/tipos.ts](lib/tipos.ts)):
     prestador?: { habilitado, nome, cpf, endereco, whatsapp, email, pix, modeloVersao },
     config: { sinalPercentual /* 40 */, validadeDias, deslocamentos: [{ id, nome, valor }],
               etapasAgenda: [{ id, nome, descricao? }], urlTabelaEj?, versaoCatalogo, codigo, diasRetorno? /* 3 */,
-              modelosCronograma: [{ id, nome, itens: [{ id, minutos /* relativo ao início; null = sem horário */, titulo, descricao?, dia? }] }] },
+              modelosCronograma: [{ id, nome, itens: [{ id, minutos /* relativo ao início; null = sem horário */, titulo, descricao?, dia? }] }],
+              modelosChecklist: [{ id, nome, itens: [{ id, texto }] }] },
     agendamentos: [{ id, criadoEm, atualizadoEm, orcamentoId, clienteId, moeda, etapa, historico,
                      extras: [{ id, descricao, valor }], notas, valorCombinado, sinalPercentual,
-                     cronograma?: [{ id, horario /* HH:MM ou "" */, titulo, descricao?, dia? /* ausente = 1 */ }] }],
+                     cronograma?: [{ id, horario /* HH:MM ou "" */, titulo, descricao?, dia? /* ausente = 1 */ }],
+                     checklist?: [{ id, texto, feito }] }],
     proximoNumero,
   }],
   novidadesVistoId: string | null,
@@ -201,6 +203,7 @@ Fluxo: o prestador envia pelo gerador → o cliente aprova → o prestador **col
 - **Detalhe** ([components/agenda/DetalheAgendamento.tsx](components/agenda/DetalheAgendamento.tsx)): data/horário/local editam o `servicoContrato` do orçamento; pagamentos editam `Orcamento.pagamentos` (o primeiro sugere o sinal; registrar o sinal avança para "Sinal pago" se a etapa existir); `outro` exige descrição. Excluir o agendamento não apaga o orçamento.
 - **Números** (`resumoAgenda` em [lib/agenda.ts](lib/agenda.ts)): "a receber" segue o painel do EJ — só o que já passou da primeira etapa e só na moeda da empresa.
 - **Cronograma do trabalho** ([lib/cronograma.ts](lib/cronograma.ts), testado; [CronogramaEvento](components/agenda/CronogramaEvento.tsx) no detalhe e [ModelosCronograma](components/empresa/ModelosCronograma.tsx) em Empresa): `Agendamento.cronograma` (só o prestador vê — não vai para PDF nem WhatsApp, decisão do dono). Modelos em `config.modelosCronograma` guardam o horário **relativo ao início** (`minutos`), e `aplicarModelo` calcula a partir de `servicoContrato.horarioInicio` (sem horário de início, os horários ficam em branco). Serve para qualquer área (o produto é multiárea): textos e exemplos não falam de fotografia. Conta sem o campo ganha os exemplos Evento, Casamento e Atendimento no local; lista presente, mesmo vazia, é respeitada. `ordenarCronograma` põe evento que passa da meia-noite na ordem do dia. **Vários dias** (obra, curso): `dia` opcional (ausente = 1, gravado só a partir do 2); a data de cada dia é `dataServico + (dia − 1)` em dias corridos (`dataDoDia`), e cada dia usa o mesmo horário de início. Remover um dia (`removerDia`) puxa os seguintes. Exemplos Obra / reforma e Curso; quem já tinha a lista de modelos os ganha por "Restaurar exemplos".
+- **Checklist do trabalho** ([lib/checklist.ts](lib/checklist.ts), testado; [ChecklistTrabalho](components/agenda/ChecklistTrabalho.tsx) e [ModelosChecklist](components/empresa/ModelosChecklist.tsx)): `Agendamento.checklist` (só o prestador vê). Modelo **soma** à lista (`aplicarModeloChecklist`, sem repetir texto igual), ao contrário do cronograma, que troca. Mesma regra de exemplos do cronograma (`config.modelosChecklist` ausente = exemplos; lista vazia respeitada). A lista da Agenda mostra "checklist feitos/total".
 - **Calendário e .ics** ([lib/calendario.ts](lib/calendario.ts), testado; [CalendarioAgenda](components/agenda/CalendarioAgenda.tsx)): `ocorrencias()` põe cada trabalho em cada dia do cronograma (um dia só sem cronograma de vários dias), com início/fim tirados do cronograma do dia, senão de `servicoContrato`. A visão Calendário da Agenda mostra tudo menos cancelados. `gerarIcs` (RFC 5545: escape, linhas dobradas em 75 bytes, CRLF) faz um evento por dia, horário **flutuante** (sem fuso, vale o de quem importa), 2 h quando não há fim, dia inteiro sem horário; UID `<agendamento>-<dia>@orcaaqui` para reimportar sem duplicar. "Exportar agenda" leva os ativos de hoje em diante; o detalhe exporta um trabalho.
 - Botão "Colar" do navegador: celulares costumam negar `navigator.clipboard.readText()`; o erro vira aviso para colar à mão, nunca silêncio.
 

@@ -17,6 +17,7 @@ import { ColarOrcamento } from "@/components/agenda/ColarOrcamento";
 import { DetalheAgendamento } from "@/components/agenda/DetalheAgendamento";
 import { CalendarioAgenda } from "@/components/agenda/CalendarioAgenda";
 import { gerarIcs, ocorrencias } from "@/lib/calendario";
+import { progressoChecklist } from "@/lib/checklist";
 
 type Aba = "agenda" | "entregues" | "cancelados";
 
@@ -166,7 +167,16 @@ export default function AgendaPage() {
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-[13.5px] font-semibold text-text">{i.clienteNome}</div>
                       <div className="truncate text-[12px] text-text-muted">
-                        {[i.orcamento?.parceria ? "Parceria" : "", i.orcamento?.servicoContrato?.servico, i.local, i.orcamento?.codigoRef].filter(Boolean).join(" · ") || "—"}
+                        {[
+                          i.orcamento?.parceria ? "Parceria" : "",
+                          i.orcamento?.servicoContrato?.servico,
+                          i.local,
+                          i.orcamento?.codigoRef,
+                          (() => {
+                            const p = progressoChecklist(a.checklist);
+                            return p.total ? `checklist ${p.feitos}/${p.total}` : "";
+                          })(),
+                        ].filter(Boolean).join(" · ") || "—"}
                       </div>
                     </div>
                     {/* No celular, etapa e valor descem para baixo do nome (a linha não espreme o cliente). */}
