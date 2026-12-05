@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { EVENTO_MONTAR } from "@/components/layout/Sidebar";
 import { toast } from "sonner";
-import { Plus, Trash2, MessageCircle, Printer, Copy, FileSignature, CalendarCheck, CalendarDays } from "lucide-react";
+import { Plus, Trash2, MessageCircle, Printer, Copy, FileSignature, CalendarCheck, CalendarDays, Link2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useStore } from "@/lib/store";
@@ -21,6 +21,7 @@ import { EditorParceria } from "@/components/parceria/EditorParceria";
 import { textoParceria } from "@/lib/parceria";
 import { limparImpressaoDocx } from "@/lib/documentosImpressao";
 import { MontadorOrcamento } from "@/components/gerador/MontadorOrcamento";
+import { LinkAprovacao } from "@/components/orcamentos/LinkAprovacao";
 import {
   aplicarServicoDosItens, calculoDoOrcamento, gerarMensagemOrcamento, linkWhatsApp, refDaSelecao, selecaoDoOrcamento,
   servicoContratoDosItens,
@@ -305,6 +306,7 @@ export default function OrcamentosPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [modalCliente, setModalCliente] = useState<{ onSaved: (novo: Cliente) => void } | null>(null);
   const [documentosId, setDocumentosId] = useState<string | null>(null);
+  const [linkId, setLinkId] = useState<string | null>(null);
   /** Montador aberto: `null` fechado, `"novo"` ou o orçamento sendo reeditado. */
   const [montador, setMontador] = useState<Orcamento | "novo" | null>(null);
   // Botão "+" da navegação (/orcamentos?montar=1): abre o montador e limpa a URL,
@@ -454,9 +456,14 @@ export default function OrcamentosPage() {
         </Link>
       ) : (
         status !== "recusado" && (
-          <Button variant="secondary" size="sm" className={icone} onClick={() => handleAgendar(o)} title="Cliente aprovou → agendar" aria-label="Cliente aprovou, agendar">
-            <CalendarCheck className="h-3.5 w-3.5" strokeWidth={1.8} />
-          </Button>
+          <>
+            <Button variant="secondary" size="sm" className={icone} onClick={() => setLinkId(o.id)} title="Link para o cliente aprovar" aria-label="Link de aprovação para o cliente">
+              <Link2 className="h-3.5 w-3.5" strokeWidth={1.8} />
+            </Button>
+            <Button variant="secondary" size="sm" className={icone} onClick={() => handleAgendar(o)} title="Cliente aprovou → agendar" aria-label="Cliente aprovou, agendar">
+              <CalendarCheck className="h-3.5 w-3.5" strokeWidth={1.8} />
+            </Button>
+          </>
         )
       )}
       {contratosHabilitados && (
@@ -486,7 +493,7 @@ export default function OrcamentosPage() {
           <EmptyState message="Nenhum orçamento cadastrado ainda." />
         ) : (
           <>
-            {/* Até 1280px: cartões (a tabela com 7 colunas e 8 ações não cabe e empilhava os botões). */}
+            {/* Até 1280px: cartões (a tabela com 7 colunas e 9 ações não cabe e empilhava os botões). */}
             <ul className="divide-y divide-border xl:hidden">
               {list.map((o) => {
                 const { total } = calcOrcamentoTotais(o.itens, o.desconto, o.descontoTipo, o.acrescimo);
@@ -587,6 +594,8 @@ export default function OrcamentosPage() {
           )}
         </DialogContent>
       </Dialog>
+
+      <LinkAprovacao orcamentoId={linkId} onClose={() => setLinkId(null)} />
 
       <Dialog open={!!modalCliente} onOpenChange={(o) => !o && setModalCliente(null)}>
         <DialogContent>

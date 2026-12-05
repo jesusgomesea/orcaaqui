@@ -132,6 +132,8 @@ export interface Orcamento {
   /** % do sinal combinado neste orçamento; ausente = o da empresa (`config.sinalPercentual`). */
   sinalPercentual?: number;
   origem?: OrigemOrcamento;
+  /** Link público de aprovação enviado ao cliente (lib/aprovacao.ts). `aprovadoEm` = a aprovação já entrou no app. */
+  aprovacaoLink?: { token: string; aprovadoEm?: string; aprovadoPor?: string };
   /** Quanto este orçamento já baixou do estoque de cada produto (servicoId → quantidade). Mantido por `sincronizarEstoque`. */
   estoqueBaixado?: Record<string, number>;
   /**

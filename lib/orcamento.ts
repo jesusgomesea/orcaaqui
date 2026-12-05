@@ -69,6 +69,8 @@ export function camposDaCopia(o: Orcamento, novoId: () => string, hoje: string):
     pagamentos: _pagamentos,
     codigoRef: _codigoRef,
     refEj: _refEj,
+    aprovacaoLink: _link,
+    estoqueBaixado: _baixado,
     ...campos
   } = o;
   return {

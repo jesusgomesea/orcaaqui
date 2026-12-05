@@ -27,6 +27,7 @@ import {
   subirVersaoCatalogo,
 } from "./estado";
 import { definirEstoque, sincronizarEstoque } from "./estoque";
+import { aplicarAprovacao } from "./aprovacao";
 import { agendarOrcamento, aprovarLeitura, type LeituraColada, type ResultadoAprovacao } from "./colar";
 import type {
   Agendamento,
@@ -107,6 +108,8 @@ interface StoreValue {
   aprovarColagem: (leitura: LeituraColada) => ResultadoAprovacao;
   /** "Cliente aprovou → agendar" a partir de um orçamento salvo. */
   agendarOrcamento: (orcamentoId: string) => { agendamentoId: string; jaExistia: boolean } | null;
+  /** Aprovações feitas pelo link público (lib/aprovacao.ts), aplicadas na empresa ativa. */
+  aplicarAprovacoesDoLink: (aprovados: { token: string; orcamentoId: string; aprovadoEm: string; aprovadoPor?: string }[]) => void;
   updateAgendamento: (id: string, alterar: (a: Agendamento) => Agendamento) => void;
   removeAgendamento: (id: string) => void;
   addSaida: (saida: Omit<Saida, "id">) => Saida;
@@ -412,8 +415,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       // orçamento traz o número do original, e o novo tem que ganhar o seu.
       patchEmpresaAtiva((e) => {
         const numero = e.proximoNumero;
-        // A baixa de estoque é de cada orçamento: a cópia começa sem nenhuma.
-        const { estoqueBaixado: _baixado, ...dados } = orcamento;
+        // Baixa de estoque e link de aprovação são de cada orçamento: a cópia começa sem eles.
+        const { estoqueBaixado: _baixado, aprovacaoLink: _link, ...dados } = orcamento;
         const novo = { id: uuid(), criadoEm: todayStr(), ...dados, numero } as Orcamento;
         return { ...e, orcamentos: [...e.orcamentos, novo], proximoNumero: numero + 1 };
       });
@@ -516,6 +519,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     },
     [empresaAtiva, gravarEmpresa]
   );
+  const aplicarAprovacoesDoLink = useCallback(
+    (aprovados: { token: string; orcamentoId: string; aprovadoEm: string; aprovadoPor?: string }[]) =>
+      patchEmpresaAtiva((e) =>
+        aprovados.reduce((emp, a) => {
+          // Só o orçamento cujo link é este token e que ainda não recebeu a aprovação.
+          const o = emp.orcamentos.find((x) => x.id === a.orcamentoId);
+          if (!o?.aprovacaoLink || o.aprovacaoLink.token !== a.token || o.aprovacaoLink.aprovadoEm) return emp;
+          return aplicarAprovacao(emp, a.orcamentoId, a) ?? emp;
+        }, e)
+      ),
+    [patchEmpresaAtiva]
+  );
   const updateAgendamento = useCallback(
     (id: string, alterar: (a: Agendamento) => Agendamento) =>
       patchEmpresaAtiva((e) => ({
@@ -597,6 +612,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             aplicarSinalATodas,
             aprovarColagem,
             agendarOrcamento: agendarOrcamentoAtivo,
+            aplicarAprovacoesDoLink,
             updateAgendamento,
             removeAgendamento,
             addSaida,
@@ -613,7 +629,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       addOrcamento, updateOrcamento, removeOrcamento,
       addServico, updateServico, removeServico,
       marcarNovidadesVistas, garantirSalvo, updateConfig, aplicarSinalATodas,
-      aprovarColagem, agendarOrcamentoAtivo, updateAgendamento, removeAgendamento,
+      aprovarColagem, agendarOrcamentoAtivo, aplicarAprovacoesDoLink, updateAgendamento, removeAgendamento,
       addSaida, updateSaida, removeSaida,
       addEntradaAvulsa, updateEntradaAvulsa, removeEntradaAvulsa,
     ]

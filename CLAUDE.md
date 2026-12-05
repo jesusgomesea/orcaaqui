@@ -64,7 +64,7 @@ Forma dos dados (as interfaces vivem em [lib/tipos.ts](lib/tipos.ts)):
       pagamentos?: [{ id, tipo /* sinal | restante | integral | outro */, valor, data, forma, descricao?, parcelaId? }],
       parcelas?: [{ id, valor, vencimento, descricao? }], recorrencia?: { frequencia /* semanal | quinzenal | mensal */, inicio, fim?, valor? },
       codigoRef? /* ORC-0012 | EJ-XXXXX */, refEj? /* linha [ref EJ-…] */,
-      parceria?: { contrapartidas: [{ id, tipo /* divulgacao | permuta | indicacao | outra */, descricao, quantidade, prazo, valorEstimado, registros: [{ id, data, detalhe }] }] }, sinalPercentual?, origem? /* manual | gerador | colado-ej | colado-orc */, estoqueBaixado? /* servicoId → qtd */,
+      parceria?: { contrapartidas: [{ id, tipo /* divulgacao | permuta | indicacao | outra */, descricao, quantidade, prazo, valorEstimado, registros: [{ id, data, detalhe }] }] }, sinalPercentual?, origem? /* manual | gerador | colado-ej | colado-orc */, estoqueBaixado? /* servicoId → qtd */, aprovacaoLink? /* { token, aprovadoEm?, aprovadoPor? } */,
     }],
     servicos: [{ id, categoria, nome, descricao, valor, codigo, unidade?, precoVolume?, volumeMin?, prazo?, ativo?, tipo? /* produto; ausente = serviço */, estoque? /* só produto; ausente = sem controle */ }],
     saidas: [{ id, data, descricao, categoria, valor, forma?, orcamentoId?, observacoes? }],
@@ -124,6 +124,7 @@ Todas as telas do app ficam no route group `app/(app)/`, cujo layout aplica o po
 - **`/servicos`** — "Serviços e produtos": catálogo com preço padrão, filtrado por tipo, reaproveitado no gerador e no formulário de orçamento; exportar/importar CSV e modelo de planilha (ver "CSV")
 - **`/empresa`** — conta (trocar senha), gestão de empresas (criar/trocar/remover), dados da empresa ativa, logo, cor, moeda, dados bancários/Pix, backup JSON
 - **`/novidades`** — changelog mantido manualmente em [lib/changelog.ts](lib/changelog.ts). **Não é automático**: a cada entrega relevante, adicionar uma entrada nova no topo do array `NOVIDADES` com `id` crescente (prefixo de data, ex: `2026-09-09-01`) — o Sidebar mostra um badge com a contagem de entradas mais novas que `state.novidadesVistoId`, zerado ao visitar a página.
+- **`/aprovar?t=<token>`** ([app/aprovar/page.tsx](app/aprovar/page.tsx)) — pública: o cliente vê o orçamento e aprova. Ver "Link de aprovação"
 - **`/entrar`, `/recuperar-senha`, `/nova-senha`** — fora do route group, telas de autenticação acessíveis sem sessão (junto com a landing em `/`)
 
 ## Visual (inspirado no orgfinapp)
@@ -145,7 +146,7 @@ Linguagem do [orgfinapp](https://github.com/jesusgomesea/orgfinapp): fundo em to
 
 ## Layout no celular
 - **Navegação** ([Sidebar](components/layout/Sidebar.tsx)): no desktop (md+), coluna lateral com o botão "Montar orçamento"; no celular, topo leve (marca, empresa, tema) e **barra de abas flutuante em pílula**: Painel, Orçamentos, **+** (montar orçamento), Agenda e "Mais" (Financeiro, Clientes, Serviços e produtos, Empresa, Novidades, Sair — `ITEMS.slice(3)` no Sidebar). O "+" leva a `/orcamentos?montar=1`; já na página de orçamentos ele não navega e dispara o evento `EVENTO_MONTAR`, que a página escuta. O `<main>` tem `pb-32` no celular para a barra não cobrir o fim da página, e os toasts sobem com `mobileOffset`.
-- **Listas**: tabela só onde cabe — orçamentos em cartões até `xl` (a linha tem 8 ações); clientes, serviços e as tabelas do painel em cartões abaixo de `md`. As ações de um orçamento são uma função só (`acoes`) usada no cartão e na tabela.
+- **Listas**: tabela só onde cabe — orçamentos em cartões até `xl` (a linha tem 9 ações); clientes, serviços e as tabelas do painel em cartões abaixo de `md`. As ações de um orçamento são uma função só (`acoes`) usada no cartão e na tabela.
 - **Diálogos** ([dialog.tsx](components/ui/dialog.tsx)): no celular ocupam a largura menos 0,75rem de cada lado, altura em `dvh` (desconta a barra do navegador) e `p-4`.
 
 ## Tema claro/escuro
@@ -165,6 +166,14 @@ Não usa lib de PDF (jsPDF/html2canvas) — usa `window.print()` sobre um contai
 - **PDF do orçamento** (`blocoPixHtml` em [lib/orcamento.ts](lib/orcamento.ts)): sem valor fixo, com o número do orçamento como txid; só em reais.
 - **Agenda** ("Cobrar por Pix" no detalhe): código com o valor do sinal em aberto ou do restante, copiado e enviado pelo WhatsApp do cliente.
 - **QR code ainda não existe**: precisa de uma biblioteca (a instalação de dependência nova foi barrada na sessão que fez o Pix).
+
+## Link de aprovação
+[lib/aprovacao.ts](lib/aprovacao.ts) (testado), servidor em [lib/server/aprovacoes.ts](lib/server/aprovacoes.ts) (store `orcaaqui-aprovacoes`, chave `link/<token>.json`, token de 128 bits aleatórios). Botão de link na lista de orçamentos ([LinkAprovacao](components/orcamentos/LinkAprovacao.tsx)) → página pública [/aprovar](components/aprovacao/PaginaAprovacao.tsx).
+
+- **O link guarda uma foto** (`criarSnapshot`: o orçamento sem pagamentos/plano/estoque, o cliente como sai no PDF, a empresa sem catálogo nem outros dados), enviada pelo app em `POST /api/aprovacao/link` (com login). Reabrir o diálogo reenvia a foto para o mesmo token enquanto não houver aprovação; aprovado, a foto aprovada não muda. A página mostra o mesmo HTML do PDF (`documentoDoLink` → `gerarOrcamentoHtml`, escapado).
+- **Rotas públicas** (`GET`/`POST /api/aprovacao`, sem login) nunca leem nem gravam o estado da conta e nunca devolvem o id do usuário. Aprovar exige nome (`limparNome`), recusa orçamento vencido ou recusado (`motivoSemAprovacao`, data no fuso de Teresina) e é idempotente (a primeira aprovação vale; gravação com `onlyIfMatch`).
+- **Quem aplica a aprovação é o app do prestador**: [SincronizarAprovacoes](components/orcamentos/SincronizarAprovacoes.tsx), no layout do `(app)`, consulta `POST /api/aprovacao/situacao` (com login; tokens de outra conta são ignorados) para os links pendentes da empresa ativa — ao abrir e ao voltar para a aba, no máximo a cada 30 s, e sem chamada se não houver pendente — e aplica com `aplicarAprovacoesDoLink` do store (`aplicarAprovacao`: aprovado + um agendamento + `aprovacaoLink.aprovadoEm/aprovadoPor`). Assim a rota pública não disputa o salvamento com o aparelho dele (sem 409). Empresas não ativas são aplicadas quando forem ativadas.
+- Duplicar um orçamento não leva o link (`camposDaCopia` e `addOrcamento`).
 
 ## Ramo de atividade
 [lib/ramos.ts](lib/ramos.ts) (testado; [RamoAtividade](components/empresa/RamoAtividade.tsx) em Empresa, seletor também ao criar empresa; convite no Painel enquanto a empresa não tem catálogo nem orçamento). O produto é multiárea: cada ramo (`RAMOS`) sugere catálogo de exemplo, etapas da Agenda, modelos de cronograma (ids de `modelosCronogramaPadrao`) e de checklist e condições padrão. `aplicarRamo` é puro e **só soma**: serviço entra se o nome (sem acento/caixa) ainda não existe, com código novo (`codigoServicoLivre`); modelos entram pelo id que falta; etapas só são trocadas **sem nenhum agendamento** (um trabalho ficaria numa etapa que sumiu); condições só se ainda forem as de fábrica. `config.ramo` é só registro. As etapas dos ramos mantêm o id `sinal_pago` onde há sinal (o registro do sinal avança para ela). Preços do catálogo são exemplos.

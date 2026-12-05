@@ -13,6 +13,14 @@ export interface Novidade {
 
 export const NOVIDADES: Novidade[] = [
   {
+    id: "2026-12-05-10",
+    data: "2026-12-05",
+    tipo: "novidade",
+    titulo: "Link para o cliente aprovar",
+    descricao:
+      "Na lista de orçamentos, o botão de link gera uma página só daquele orçamento para mandar ao cliente pelo WhatsApp. Ele vê o orçamento completo (com o Pix, se houver) e clica em \"Aprovar orçamento\". Na próxima vez que você abrir o app, o orçamento já aparece aprovado e entra na Agenda sozinho, com o nome de quem aprovou. Mudou o orçamento? Abra o link de novo pelo botão e o cliente passa a ver a versão atualizada.",
+  },
+  {
     id: "2026-12-05-09",
     data: "2026-12-05",
     tipo: "novidade",

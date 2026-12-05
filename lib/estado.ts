@@ -304,6 +304,21 @@ function normalizarParceriaDoOrcamento(o: Orcamento): Orcamento {
   return limpa ? { ...resto, parceria: limpa } : resto;
 }
 
+/** Link de aprovação de backup: token no formato certo, senão some. */
+function normalizarLinkAprovacao(o: Orcamento): Orcamento {
+  if (!("aprovacaoLink" in o)) return o;
+  const { aprovacaoLink: l, ...resto } = o;
+  if (!l || typeof l !== "object" || typeof l.token !== "string" || !/^[a-z0-9]{32}$/.test(l.token)) return resto;
+  return {
+    ...resto,
+    aprovacaoLink: {
+      token: l.token,
+      ...(typeof l.aprovadoEm === "string" && l.aprovadoEm ? { aprovadoEm: l.aprovadoEm } : {}),
+      ...(typeof l.aprovadoPor === "string" && l.aprovadoPor ? { aprovadoPor: l.aprovadoPor } : {}),
+    },
+  };
+}
+
 /** Parcelas e recorrência de backup limpas; com as duas, valem as parcelas. */
 function normalizarPlano(o: Orcamento): Orcamento {
   if (!("parcelas" in o) && !("recorrencia" in o)) return o;
@@ -325,7 +340,7 @@ export function mergeEmpresa(parcial: Partial<Empresa>): Empresa {
     ...(contratoSimples ? { contratoSimples } : {}),
     ...base,
     clientes: Array.isArray(base.clientes) ? base.clientes : [],
-    orcamentos: (Array.isArray(base.orcamentos) ? base.orcamentos : []).map((o) => normalizarEstoqueBaixado(normalizarPlano(normalizarParceriaDoOrcamento(o)))),
+    orcamentos: (Array.isArray(base.orcamentos) ? base.orcamentos : []).map((o) => normalizarLinkAprovacao(normalizarEstoqueBaixado(normalizarPlano(normalizarParceriaDoOrcamento(o))))),
     servicos: normalizarServicos(Array.isArray(base.servicos) ? base.servicos : []),
     config: normalizarConfig(parcial.config, id),
     agendamentos: normalizarAgendamentos(parcial.agendamentos),
