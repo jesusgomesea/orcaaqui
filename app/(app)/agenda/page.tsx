@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { CalendarClock, ClipboardPaste, Hourglass, Search, Wallet } from "lucide-react";
+import { CalendarClock, CalendarDays, CalendarPlus, ClipboardPaste, Hourglass, List, Search, Wallet } from "lucide-react";
+import { toast } from "sonner";
 import { useStore } from "@/lib/store";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -10,10 +11,12 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-import { formatarNumeroOrcamento, formatDateBR, formatMoney, todayStr } from "@/lib/helpers";
+import { downloadFile, formatarNumeroOrcamento, formatDateBR, formatMoney, todayStr } from "@/lib/helpers";
 import { compararPorData, itensDaAgenda, nomeEtapa, resumoAgenda, valorRestante, type ItemAgenda } from "@/lib/agenda";
 import { ColarOrcamento } from "@/components/agenda/ColarOrcamento";
 import { DetalheAgendamento } from "@/components/agenda/DetalheAgendamento";
+import { CalendarioAgenda } from "@/components/agenda/CalendarioAgenda";
+import { gerarIcs, ocorrencias } from "@/lib/calendario";
 
 type Aba = "agenda" | "entregues" | "cancelados";
 
@@ -43,24 +46,37 @@ export default function AgendaPage() {
   const [busca, setBusca] = useState("");
   const [colando, setColando] = useState(false);
   const [aberto, setAberto] = useState<string | null>(null);
+  const [visao, setVisao] = useState<"lista" | "calendario">("lista");
   const hoje = todayStr();
   const etapas = empresaAtiva.config.etapasAgenda;
 
   const itens = useMemo(() => itensDaAgenda(empresaAtiva), [empresaAtiva]);
   const resumo = useMemo(() => resumoAgenda(empresaAtiva, hoje), [empresaAtiva, hoje]);
 
-  const lista = useMemo(() => {
+  const termo = busca.trim().toLowerCase();
+  const casaBusca = (i: ItemAgenda) => {
+    if (!termo) return true;
+    const codigo = i.orcamento ? `${formatarNumeroOrcamento(i.orcamento.numero)} ${i.orcamento.codigoRef ?? ""}` : "";
+    return [i.clienteNome, i.clienteTelefone, i.local, codigo].some((t) => t.toLowerCase().includes(termo));
+  };
+  // Calendário: tudo que não foi cancelado (entregues aparecem esmaecidos).
+  const doCalendario = itens.filter((i) => i.situacao !== "cancelado" && casaBusca(i));
+
+  /** Trabalhos ativos de hoje em diante, para importar no Google Agenda / iPhone / Outlook. */
+  const exportarIcs = () => {
+    const futuros = ocorrencias(itens.filter((i) => i.situacao === "ativo")).filter((o) => o.data >= hoje);
+    if (!futuros.length) { toast.error("Nenhum trabalho com data daqui para frente."); return; }
+    downloadFile("agenda.ics", gerarIcs(futuros, { nomeEmpresa: empresaAtiva.nome, agora: new Date().toISOString() }), "text/calendar");
+    toast.success(`${futuros.length} evento(s) exportado(s). Abra o arquivo para adicionar à sua agenda.`);
+  };
+
+  // Listas pequenas: filtrar a cada render custa nada.
+  const lista = (() => {
     const situacao = ABAS.find((x) => x.id === aba)!.situacao;
-    const termo = busca.trim().toLowerCase();
-    const filtrados = itens.filter((i) => {
-      if (i.situacao !== situacao) return false;
-      if (!termo) return true;
-      const codigo = i.orcamento ? `${formatarNumeroOrcamento(i.orcamento.numero)} ${i.orcamento.codigoRef ?? ""}` : "";
-      return [i.clienteNome, i.clienteTelefone, i.local, codigo].some((t) => t.toLowerCase().includes(termo));
-    });
+    const filtrados = itens.filter((i) => i.situacao === situacao && casaBusca(i));
     // Agenda: mais próximo primeiro. Entregues e cancelados: mais recentes primeiro.
     return aba === "agenda" ? filtrados.sort(compararPorData) : filtrados.sort((a, b) => compararPorData(b, a));
-  }, [itens, aba, busca]);
+  })();
 
   const contagem = (s: ItemAgenda["situacao"]) => itens.filter((i) => i.situacao === s).length;
 
@@ -68,9 +84,14 @@ export default function AgendaPage() {
     <div>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-[21px] font-bold text-text">Agenda</h1>
-        <Button onClick={() => setColando(true)}>
-          <ClipboardPaste className="h-4 w-4" strokeWidth={1.8} /> Colar orçamento
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" onClick={exportarIcs} title="Baixa os próximos trabalhos num arquivo .ics para o Google Agenda, iPhone ou Outlook">
+            <CalendarPlus className="h-4 w-4" strokeWidth={1.8} /> Exportar agenda
+          </Button>
+          <Button onClick={() => setColando(true)}>
+            <ClipboardPaste className="h-4 w-4" strokeWidth={1.8} /> Colar orçamento
+          </Button>
+        </div>
       </div>
 
       <div className="mb-5 grid grid-cols-3 gap-2 sm:gap-3">
@@ -80,6 +101,20 @@ export default function AgendaPage() {
       </div>
 
       <div className="mb-3 flex flex-wrap items-center gap-2">
+        <div className="inline-flex rounded-2xl border border-border p-0.5 text-[13px]" role="group" aria-label="Visualização">
+          {([["lista", List, "Lista"], ["calendario", CalendarDays, "Calendário"]] as const).map(([v, Icone, nome]) => (
+            <button
+              key={v}
+              type="button"
+              onClick={() => setVisao(v)}
+              aria-pressed={visao === v}
+              className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-medium cursor-pointer", visao === v ? "bg-primary-tint text-primary-texto" : "text-text-muted hover:text-text")}
+            >
+              <Icone className="h-3.5 w-3.5" strokeWidth={1.8} /> {nome}
+            </button>
+          ))}
+        </div>
+        {visao === "lista" && (
         <div className="inline-flex rounded-2xl border border-border p-0.5 text-[13px]">
           {ABAS.map((x) => (
             <button
@@ -92,12 +127,16 @@ export default function AgendaPage() {
             </button>
           ))}
         </div>
+        )}
         <div className="relative min-w-[200px] flex-1">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
           <Input className="pl-8" placeholder="Buscar por cliente, telefone, local ou código" value={busca} onChange={(e) => setBusca(e.target.value)} />
         </div>
       </div>
 
+      {visao === "calendario" ? (
+        <CalendarioAgenda itens={doCalendario} onAbrir={setAberto} />
+      ) : (
       <Card className="p-0">
         {lista.length === 0 ? (
           <EmptyState
@@ -148,6 +187,7 @@ export default function AgendaPage() {
           </ul>
         )}
       </Card>
+      )}
 
       <Dialog open={colando} onOpenChange={setColando}>
         <DialogContent className="max-w-[640px]">

@@ -13,6 +13,14 @@ export interface Novidade {
 
 export const NOVIDADES: Novidade[] = [
   {
+    id: "2026-12-05-03",
+    data: "2026-12-05",
+    tipo: "novidade",
+    titulo: "Calendário na Agenda e integração com Google Agenda / iPhone",
+    descricao:
+      "A Agenda ganhou a visualização \"Calendário\": o mês em grade, com os trabalhos de cada dia — obra e curso de vários dias aparecem em todos os dias do cronograma. \"Exportar agenda\" baixa os próximos trabalhos num arquivo que entra no Google Agenda, no calendário do iPhone ou no Outlook, e no detalhe de cada agendamento \"Adicionar à minha agenda\" faz o mesmo para um trabalho só, já com o cronograma do dia na descrição.",
+  },
+  {
     id: "2026-12-05-02",
     data: "2026-12-05",
     tipo: "novidade",

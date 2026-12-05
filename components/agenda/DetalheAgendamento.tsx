@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { Check, MessageCircle, Plus, Trash2, X } from "lucide-react";
+import { CalendarPlus, Check, MessageCircle, Plus, Trash2, X } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { CronogramaEvento } from "@/components/agenda/CronogramaEvento";
 import { AcompanharParceria } from "@/components/parceria/AcompanharParceria";
@@ -12,13 +12,15 @@ import { DialogTitle } from "@/components/ui/dialog";
 import { Input, Textarea, Label } from "@/components/ui/input";
 import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-import { formatarNumeroOrcamento, formatDateBR, formatMoney, todayStr, uuid } from "@/lib/helpers";
+import { downloadFile, formatarNumeroOrcamento, formatDateBR, formatMoney, todayStr, uuid } from "@/lib/helpers";
 import { servicoContratoVazio } from "@/lib/orcamento";
 import { linkWhatsApp } from "@/lib/gerador";
 import { gerarPixCopiaECola, pixDaEmpresa } from "@/lib/pix";
+import { gerarIcs, ocorrencias } from "@/lib/calendario";
 import { PAGAMENTO_LABEL } from "@/lib/documentos/campos";
 import {
   indiceEtapa,
+  itensDaAgenda,
   mudarEtapa,
   nomeEtapa,
   totalDoOrcamento,
@@ -90,6 +92,15 @@ ${codigo}
     toast.success(cliente?.telefone ? "Código Pix copiado e WhatsApp aberto." : "Código Pix copiado (o cliente não tem WhatsApp cadastrado).");
   };
 
+  /** Este trabalho (todos os dias dele) num .ics para a agenda do celular. */
+  const adicionarAgenda = () => {
+    const item = itensDaAgenda(empresaAtiva).find((i) => i.agendamento.id === a.id);
+    const lista = item ? ocorrencias([item]) : [];
+    if (!lista.length) { toast.error("Preencha a data do serviço primeiro."); return; }
+    const nome = (cliente?.nome ?? "trabalho").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9]+/g, "-").toLowerCase();
+    downloadFile(`${nome}.ics`, gerarIcs(lista, { nomeEmpresa: empresaAtiva.nome, agora: new Date().toISOString() }), "text/calendar");
+  };
+
   const registrarPagamento = () => {
     if (!o) return;
     if (!(valorAtual > 0)) { toast.error("Informe um valor maior que zero."); return; }
@@ -115,6 +126,11 @@ ${codigo}
           <a className="inline-flex items-center gap-1 text-primary-texto hover:underline" href={linkWhatsApp(cliente.telefone, "")} target="_blank" rel="noopener noreferrer">
             <MessageCircle className="h-3.5 w-3.5" /> {cliente.telefone}
           </a>
+        )}
+        {sc.dataServico && (
+          <button type="button" onClick={adicionarAgenda} className="inline-flex items-center gap-1 text-primary-texto hover:underline cursor-pointer" title="Baixa um arquivo .ics para o Google Agenda, iPhone ou Outlook">
+            <CalendarPlus className="h-3.5 w-3.5" /> Adicionar à minha agenda
+          </button>
         )}
       </div>
 
