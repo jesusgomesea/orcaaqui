@@ -193,6 +193,8 @@ export interface ItemCronograma {
   horario: string;
   titulo: string;
   descricao?: string;
+  /** Dia do trabalho, a partir de 1 (obra, curso). Ausente = dia 1. */
+  dia?: number;
 }
 
 /** Momento de um modelo de cronograma, com o horário relativo ao início do serviço. */
@@ -202,6 +204,8 @@ export interface ItemModeloCronograma {
   minutos: number | null;
   titulo: string;
   descricao?: string;
+  /** Dia do trabalho, a partir de 1. Ausente = dia 1. */
+  dia?: number;
 }
 
 /** Cronograma pronto por tipo de evento (Casamento, Ensaio…), aplicado com 1 clique. */

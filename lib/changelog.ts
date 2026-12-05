@@ -13,6 +13,14 @@ export interface Novidade {
 
 export const NOVIDADES: Novidade[] = [
   {
+    id: "2026-12-04-03",
+    data: "2026-12-04",
+    tipo: "melhoria",
+    titulo: "Cronograma de vários dias, para obra e curso",
+    descricao:
+      "O cronograma da Agenda agora aceita vários dias: use \"Adicionar dia\" e cada dia aparece com a data, contada a partir da data do serviço (Dia 1 · seg., 14/12; Dia 2 · ter., 15/12…). Há dois modelos novos de exemplo, \"Obra / reforma\" (5 dias) e \"Curso\" (2 dias). Se você já tinha os modelos, clique em \"Restaurar exemplos\" em Empresa → Orçamento e agenda para trazê-los.",
+  },
+  {
     id: "2026-12-04-02",
     data: "2026-12-04",
     tipo: "novidade",

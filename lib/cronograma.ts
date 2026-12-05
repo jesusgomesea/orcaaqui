@@ -1,11 +1,12 @@
-// Cronograma do trabalho: os momentos do dia com horário, para qualquer área
-// (evento, casamento, atendimento no local, instalação, aula…). Mora no agendamento (`Agendamento.cronograma`) e só o
+// Cronograma do trabalho: os momentos com horário, para qualquer área (evento,
+// casamento, atendimento no local, instalação, aula…), de um dia ou de vários
+// (obra, curso: `dia` 1, 2, 3… a partir de `servicoContrato.dataServico`). Mora no agendamento (`Agendamento.cronograma`) e só o
 // prestador vê. Os modelos por tipo de evento ficam em
 // `config.modelosCronograma`, com horários RELATIVOS ao início do serviço: o
 // mesmo modelo serve para um início às 16h ou às 19h.
 // Puro, coberto por lib/cronograma.test.ts.
 
-import { uuid } from "./helpers";
+import { addDaysStr, uuid } from "./helpers";
 import type { ItemCronograma, ItemModeloCronograma, ModeloCronograma } from "./tipos";
 
 const HORARIO = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -20,37 +21,61 @@ const paraHorario = (min: number) => {
 
 /** Modelos de exemplo: conta nova (e conta antiga que nunca teve modelos) começa com eles. */
 export function modelosCronogramaPadrao(): ModeloCronograma[] {
-  const modelo = (id: string, nome: string, itens: [number | null, string, string?][]): ModeloCronograma => ({
-    id,
-    nome,
-    itens: itens.map(([minutos, titulo, descricao], i) => ({ id: `${id}-${i + 1}`, minutos, titulo, ...(descricao ? { descricao } : {}) })),
-  });
+  type Momento = [number | null, string, string?];
+  /** Um array de momentos por dia; modelo de um dia só tem um. */
+  const modelo = (id: string, nome: string, dias: Momento[][]): ModeloCronograma => {
+    let n = 0;
+    return {
+      id,
+      nome,
+      itens: dias.flatMap((momentos, d) =>
+        momentos.map(([minutos, titulo, descricao]) => ({
+          id: `${id}-${++n}`,
+          minutos,
+          titulo,
+          ...(descricao ? { descricao } : {}),
+          ...(d > 0 ? { dia: d + 1 } : {}),
+        }))
+      ),
+    };
+  };
   // Exemplos para qualquer área (evento, festa, atendimento no local, instalação, aula…);
   // cada um ajusta ou apaga os seus.
   return [
-    modelo("evento", "Evento", [
+    modelo("evento", "Evento", [[
       [-120, "Montagem e preparação", "Equipamento, materiais e equipe no local"],
       [-30, "Chegada dos convidados"],
       [0, "Início"],
       [90, "Momento principal", "Ex: cerimônia, apresentação, palestra"],
       [240, "Encerramento"],
       [300, "Desmontagem"],
-    ]),
-    modelo("casamento", "Casamento", [
+    ]]),
+    modelo("casamento", "Casamento", [[
       [-180, "Preparação dos noivos"],
       [-30, "Chegada dos convidados"],
       [0, "Cerimônia"],
       [45, "Fotos em família e cumprimentos"],
       [120, "Recepção", "Entrada dos noivos, brinde, bolo, primeira dança"],
       [300, "Encerramento"],
-    ]),
-    modelo("atendimento", "Atendimento no local", [
+    ]]),
+    modelo("atendimento", "Atendimento no local", [[
       [-60, "Deslocamento"],
       [-15, "Chegada e preparação"],
       [0, "Início do serviço"],
       [120, "Intervalo"],
       [210, "Finalização e limpeza"],
       [240, "Conferência com o cliente"],
+    ]]),
+    modelo("obra", "Obra / reforma", [
+      [[-30, "Reunião de início com o cliente", "Conferir projeto, acesso e horários da obra"], [0, "Proteção do local e demolição"], [540, "Fim do expediente"]],
+      [[0, "Instalações elétricas e hidráulicas"], [540, "Fim do expediente"]],
+      [[0, "Alvenaria e reboco"], [540, "Fim do expediente"]],
+      [[0, "Revestimento e acabamento"], [540, "Fim do expediente"]],
+      [[0, "Pintura"], [360, "Limpeza da obra"], [480, "Vistoria e entrega ao cliente"]],
+    ]),
+    modelo("curso", "Curso", [
+      [[-30, "Credenciamento"], [0, "Abertura e módulo 1"], [120, "Intervalo"], [135, "Módulo 2"], [240, "Encerramento do dia"]],
+      [[0, "Módulo 3"], [120, "Intervalo"], [135, "Prática orientada"], [210, "Avaliação"], [240, "Encerramento e certificados"]],
     ]),
   ];
 }
@@ -67,7 +92,33 @@ export function aplicarModelo(modelo: ModeloCronograma, horarioInicio: string): 
     horario: inicio !== null && i.minutos !== null ? paraHorario(inicio + i.minutos) : "",
     titulo: i.titulo,
     ...(i.descricao ? { descricao: i.descricao } : {}),
+    ...(i.dia && i.dia > 1 ? { dia: i.dia } : {}),
   }));
+}
+
+/** Dia do momento (1 quando ausente). */
+export const diaDe = (i: { dia?: number }) => (i.dia && i.dia > 1 ? i.dia : 1);
+
+/** Dias que têm algum momento, em ordem. */
+export function diasDoCronograma(itens: { dia?: number }[]): number[] {
+  return [...new Set(itens.map(diaDe))].sort((a, b) => a - b);
+}
+
+/** Data do dia N a partir da data do serviço (consecutivos); sem data válida, "". */
+export function dataDoDia(dataServico: string, dia: number): string {
+  return /^\d{4}-\d{2}-\d{2}$/.test(dataServico) ? addDaysStr(dataServico, dia - 1) : "";
+}
+
+/** Tira um dia inteiro e puxa os seguintes uma posição para trás. */
+export function removerDia<T extends { dia?: number }>(itens: T[], dia: number): T[] {
+  return itens
+    .filter((i) => diaDe(i) !== dia)
+    .map((i) => {
+      const d = diaDe(i);
+      if (d < dia) return i;
+      const { dia: _dia, ...resto } = i;
+      return (d - 1 > 1 ? { ...resto, dia: d - 1 } : resto) as T;
+    });
 }
 
 /**
@@ -76,6 +127,11 @@ export function aplicarModelo(modelo: ModeloCronograma, horarioInicio: string): 
  * do dia: horários antes do primeiro da lista contam como do dia seguinte.
  */
 export function ordenarCronograma(itens: ItemCronograma[]): ItemCronograma[] {
+  // Dia a dia; dentro de cada dia, por horário.
+  return diasDoCronograma(itens).flatMap((d) => ordenarUmDia(itens.filter((i) => diaDe(i) === d)));
+}
+
+function ordenarUmDia(itens: ItemCronograma[]): ItemCronograma[] {
   const comHorario = itens.filter((i) => horarioValido(i.horario));
   if (!comHorario.length) return itens;
   // Ponto de virada: o maior intervalo entre horários consecutivos (num relógio de 24h).
@@ -123,6 +179,8 @@ export function lerDeslocamento(texto: string): number | null | undefined {
 
 const ehObjeto = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const texto = (v: unknown) => (typeof v === "string" ? v : "");
+/** `dia` gravado só quando passa do 1º (até um ano de trabalho). */
+const lerDia = (v: unknown) => (typeof v === "number" && Number.isInteger(v) && v > 1 && v <= 366 ? { dia: v } : {});
 
 /** Cronograma vindo de backup ou servidor: descarta o que não tem título; horário inválido vira vazio. */
 export function normalizarCronograma(bruto: unknown): ItemCronograma[] {
@@ -136,7 +194,7 @@ export function normalizarCronograma(bruto: unknown): ItemCronograma[] {
     ids.add(id);
     const horario = texto(b.horario).trim();
     const descricao = texto(b.descricao).trim();
-    return [{ id, horario: horarioValido(horario) ? horario : "", titulo, ...(descricao ? { descricao } : {}) }];
+    return [{ id, horario: horarioValido(horario) ? horario : "", titulo, ...(descricao ? { descricao } : {}), ...lerDia(b.dia) }];
   });
 }
 
@@ -164,7 +222,7 @@ export function normalizarModelosCronograma(bruto: unknown): ModeloCronograma[] 
       const min = i.minutos;
       const minutos = typeof min === "number" && Number.isFinite(min) ? Math.max(-1440, Math.min(1440, Math.round(min))) : null;
       const descricao = texto(i.descricao).trim();
-      return [{ id: idItem, minutos, titulo, ...(descricao ? { descricao } : {}) }];
+      return [{ id: idItem, minutos, titulo, ...(descricao ? { descricao } : {}), ...lerDia(i.dia) }];
     });
     return [{ id, nome, itens }];
   });

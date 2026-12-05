@@ -145,7 +145,7 @@ export function DetalheAgendamento({ agendamentoId, onFechar }: { agendamentoId:
         </section>
       )}
 
-      <CronogramaEvento agendamento={a} horarioInicio={sc.horarioInicio} />
+      <CronogramaEvento agendamento={a} horarioInicio={sc.horarioInicio} dataServico={sc.dataServico} />
 
       {/* Valores */}
       <section className="mb-4 rounded-2xl border border-border p-3.5 text-[13px]">

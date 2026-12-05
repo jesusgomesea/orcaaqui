@@ -210,7 +210,7 @@ describe("normalizar — campos novos com valores ruins", () => {
         { id: "a2", orcamentoId: "o2" },
       ] as never,
     });
-    expect(e.config.modelosCronograma.map((m) => m.nome)).toEqual(["Evento", "Casamento", "Atendimento no local"]);
+    expect(e.config.modelosCronograma.map((m) => m.nome)).toEqual(["Evento", "Casamento", "Atendimento no local", "Obra / reforma", "Curso"]);
     expect(e.agendamentos[0].cronograma).toMatchObject([{ id: "c1", horario: "16:00", titulo: "Cerimônia" }, { horario: "", titulo: "Festa" }]);
     expect("cronograma" in e.agendamentos[1]).toBe(false);
   });

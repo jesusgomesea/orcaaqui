@@ -1,11 +1,15 @@
 import { describe, expect, test } from "vitest";
 import {
   aplicarModelo,
+  dataDoDia,
+  diaDe,
+  diasDoCronograma,
   formatarDeslocamento,
   lerDeslocamento,
   modelosCronogramaPadrao,
   normalizarModelosCronograma,
   ordenarCronograma,
+  removerDia,
 } from "./cronograma";
 import type { ItemCronograma } from "./tipos";
 
@@ -67,7 +71,7 @@ describe("deslocamento do modelo", () => {
 
 describe("normalizarModelosCronograma", () => {
   test("sem o campo, ganha os exemplos; lixo é descartado", () => {
-    expect(normalizarModelosCronograma(undefined).map((m) => m.nome)).toEqual(["Evento", "Casamento", "Atendimento no local"]);
+    expect(normalizarModelosCronograma(undefined).map((m) => m.nome)).toEqual(["Evento", "Casamento", "Atendimento no local", "Obra / reforma", "Curso"]);
     const m = normalizarModelosCronograma([
       { id: "x", nome: "Aniversário", itens: [{ id: "1", minutos: 30.4, titulo: "Parabéns" }, { titulo: "" }, { titulo: "Bolo", minutos: "x" }] },
       { nome: "" },
@@ -76,5 +80,42 @@ describe("normalizarModelosCronograma", () => {
     expect(m).toEqual([
       { id: "x", nome: "Aniversário", itens: [{ id: "1", minutos: 30, titulo: "Parabéns" }, { id: expect.any(String), minutos: null, titulo: "Bolo" }] },
     ]);
+  });
+});
+
+describe("vários dias", () => {
+  const obra = modelosCronogramaPadrao().find((m) => m.id === "obra")!;
+  const curso = modelosCronogramaPadrao().find((m) => m.id === "curso")!;
+
+  test("o modelo de obra vai do dia 1 ao 5 e mantém os dias ao aplicar", () => {
+    const c = aplicarModelo(obra, "07:00");
+    expect(diasDoCronograma(c)).toEqual([1, 2, 3, 4, 5]);
+    expect(c.filter((i) => diaDe(i) === 2).map((i) => `${i.horario} ${i.titulo}`)).toEqual([
+      "07:00 Instalações elétricas e hidráulicas",
+      "16:00 Fim do expediente",
+    ]);
+    expect(c[0]).not.toHaveProperty("dia"); // dia 1 fica sem o campo
+    expect(diasDoCronograma(aplicarModelo(curso, "08:00"))).toEqual([1, 2]);
+  });
+
+  test("ordena dia a dia, e por horário dentro do dia", () => {
+    const c = [{ ...item("08:00", "B2"), dia: 2 }, item("10:00", "A2"), { ...item("07:00", "B1"), dia: 2 }, item("08:00", "A1")];
+    expect(ordenarCronograma(c).map((i) => i.titulo)).toEqual(["A1", "A2", "B1", "B2"]);
+  });
+
+  test("data de cada dia sai da data do serviço", () => {
+    expect(dataDoDia("2026-12-30", 3)).toBe("2027-01-01");
+    expect(dataDoDia("", 2)).toBe("");
+  });
+
+  test("remover um dia puxa os seguintes", () => {
+    const c = [item("", "A"), { ...item("", "B"), dia: 2 }, { ...item("", "C"), dia: 3 }];
+    expect(removerDia(c, 2)).toEqual([item("", "A"), { ...item("", "C"), dia: 2 }]);
+    expect(removerDia(c, 1)).toEqual([item("", "B"), { ...item("", "C"), dia: 2 }]);
+  });
+
+  test("dia inválido vindo de backup vira dia 1", () => {
+    const m = normalizarModelosCronograma([{ id: "x", nome: "X", itens: [{ id: "1", minutos: 0, titulo: "a", dia: 2 }, { id: "2", minutos: 0, titulo: "b", dia: 0.5 }] }]);
+    expect(m[0].itens.map((i) => i.dia)).toEqual([2, undefined]);
   });
 });
