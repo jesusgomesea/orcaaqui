@@ -13,6 +13,7 @@ import { normalizarParcelas, normalizarRecorrencia } from "./parcelas";
 import { normalizarEquipe, normalizarEscala } from "./equipe";
 import { normalizarParceria } from "./parceria";
 import { normalizarPix } from "./pix";
+import { normalizarEstoqueBaixado, normalizarEstoqueServico } from "./estoque";
 import {
   ETAPA_CANCELADO,
   type Agendamento,
@@ -180,9 +181,9 @@ function normalizarServicos(brutos: Servico[]): Servico[] {
   const usados = new Set<string>();
   // Tipo desconhecido (backup estranho) vira serviço, que é o ausente.
   const servicos = brutos.map((s) => {
-    if (s.tipo === undefined || s.tipo === "produto") return s;
+    if (s.tipo === undefined || s.tipo === "produto") return normalizarEstoqueServico(s);
     const { tipo: _tipo, ...resto } = s;
-    return resto;
+    return normalizarEstoqueServico(resto);
   });
   const ok = servicos.map((s) => {
     const c = textoOu(s.codigo);
@@ -320,7 +321,7 @@ export function mergeEmpresa(parcial: Partial<Empresa>): Empresa {
     ...(pix ? { pix } : {}),
     ...base,
     clientes: Array.isArray(base.clientes) ? base.clientes : [],
-    orcamentos: (Array.isArray(base.orcamentos) ? base.orcamentos : []).map((o) => normalizarPlano(normalizarParceriaDoOrcamento(o))),
+    orcamentos: (Array.isArray(base.orcamentos) ? base.orcamentos : []).map((o) => normalizarEstoqueBaixado(normalizarPlano(normalizarParceriaDoOrcamento(o)))),
     servicos: normalizarServicos(Array.isArray(base.servicos) ? base.servicos : []),
     config: normalizarConfig(parcial.config, id),
     agendamentos: normalizarAgendamentos(parcial.agendamentos),

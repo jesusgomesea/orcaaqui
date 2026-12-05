@@ -26,6 +26,7 @@ import {
   removerOrcamento,
   subirVersaoCatalogo,
 } from "./estado";
+import { definirEstoque, sincronizarEstoque } from "./estoque";
 import { agendarOrcamento, aprovarLeitura, type LeituraColada, type ResultadoAprovacao } from "./colar";
 import type {
   Agendamento,
@@ -349,7 +350,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // Aplica `updater` só na empresa ativa dentro do array `empresas`.
   const patchEmpresaAtiva = useCallback((updater: (e: Empresa) => Empresa) => {
     setState((s) =>
-      s ? { ...s, empresas: s.empresas.map((e) => (e.id === s.empresaAtivaId ? updater(e) : e)) } : s
+      s ? { ...s, empresas: s.empresas.map((e) => (e.id === s.empresaAtivaId ? sincronizarEstoque(updater(e)) : e)) } : s
     );
   }, []);
 
@@ -411,7 +412,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       // orçamento traz o número do original, e o novo tem que ganhar o seu.
       patchEmpresaAtiva((e) => {
         const numero = e.proximoNumero;
-        const novo = { id: uuid(), criadoEm: todayStr(), ...orcamento, numero } as Orcamento;
+        // A baixa de estoque é de cada orçamento: a cópia começa sem nenhuma.
+        const { estoqueBaixado: _baixado, ...dados } = orcamento;
+        const novo = { id: uuid(), criadoEm: todayStr(), ...dados, numero } as Orcamento;
         return { ...e, orcamentos: [...e.orcamentos, novo], proximoNumero: numero + 1 };
       });
     },
@@ -445,13 +448,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     (id: string, patch: Partial<Servico>) => {
       patchEmpresaAtiva((e) => {
         const antes = e.servicos.find((sv) => sv.id === id);
-        const { codigo: _codigo, ...semCodigo } = patch; // o código é fixo: está em mensagens já enviadas
+        // O código é fixo (está em mensagens já enviadas); o estoque passa por definirEstoque,
+        // que conta os aprovados de agora como já baixados (é uma contagem do que existe hoje).
+        const { codigo: _codigo, estoque, ...semCodigo } = patch;
         const depois = antes ? { ...antes, ...semCodigo } : undefined;
-        return {
+        const nova = {
           ...e,
           servicos: e.servicos.map((sv) => (sv.id === id && depois ? depois : sv)),
           config: antes && depois && mudouPreco(antes, depois) ? subirVersaoCatalogo(e.config) : e.config,
         };
+        if (depois && depois.tipo !== "produto") return definirEstoque(nova, id, undefined);
+        return "estoque" in patch ? definirEstoque(nova, id, estoque) : nova;
       });
     },
     [patchEmpresaAtiva]
@@ -488,7 +495,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // O resultado volta pelo id da empresa calculada, nunca "na ativa": se a ativa mudou
   // entre a renderização e o clique, a cópia de uma empresa não substitui a outra.
   const gravarEmpresa = useCallback((empresa: Empresa) => {
-    setState((s) => (s ? { ...s, empresas: s.empresas.map((e) => (e.id === empresa.id ? empresa : e)) } : s));
+    setState((s) => (s ? { ...s, empresas: s.empresas.map((e) => (e.id === empresa.id ? sincronizarEstoque(empresa) : e)) } : s));
   }, []);
   const aprovarColagem = useCallback(
     (leitura: LeituraColada) => {

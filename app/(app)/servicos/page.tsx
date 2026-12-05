@@ -95,6 +95,28 @@ function ServicoForm({
             </SelectContent>
           </Select>
         </div>
+        {ehProduto(f) && (
+          <div className="sm:col-span-2 rounded-2xl border border-border p-3">
+            <label className="flex cursor-pointer items-center gap-2 text-[13px] text-text">
+              <input
+                type="checkbox"
+                className="h-4 w-4 accent-primary"
+                checked={f.estoque !== undefined}
+                onChange={(e) => set({ estoque: e.target.checked ? 0 : undefined })}
+              />
+              Controlar estoque
+            </label>
+            {f.estoque !== undefined && (
+              <div className="mt-2">
+                <Label>Quantidade em estoque agora</Label>
+                <Input type="number" step="1" value={f.estoque} onChange={(e) => set({ estoque: Number(e.target.value) || 0 })} />
+                <p className="mt-1 text-[11.5px] text-text-muted">
+                  Baixa sozinho quando um orçamento com este produto é aprovado e volta se ele for cancelado ou deixar de ser aprovado. Os já aprovados contam como entregues.
+                </p>
+              </div>
+            )}
+          </div>
+        )}
         <div className="sm:col-span-2">
           <Label>Prazo de entrega (opcional)</Label>
           <Input value={f.prazo ?? ""} onChange={(e) => set({ prazo: e.target.value || undefined })} placeholder="Ex: Em até 7 dias" />
@@ -248,7 +270,7 @@ export default function ServicosPage() {
               <li key={s.id} className="flex items-center gap-3 p-4">
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-[13.5px] font-semibold text-text">
-                    {s.nome} {ehProduto(s) && <Badge tone="green">Produto</Badge>} {s.ativo === false && <Badge>Inativo</Badge>}
+                    {s.nome} {ehProduto(s) && <Badge tone="green">Produto</Badge>} {s.ativo === false && <Badge>Inativo</Badge>} {s.estoque !== undefined && <Badge tone={s.estoque <= 0 ? "red" : "gray"}>{s.estoque <= 0 ? "Sem estoque" : `${s.estoque} em estoque`}</Badge>}
                   </div>
                   <div className="text-[12px] text-text-muted">
                     {formatMoney(s.valor, empresaAtiva.moeda)} / {nomeUnidade(s.unidade)}
@@ -275,7 +297,7 @@ export default function ServicosPage() {
                   <Tr key={s.id}>
                     <Td>{s.categoria || "-"}</Td>
                     <Td className="font-semibold">
-                      {s.nome} {ehProduto(s) && <Badge tone="green">Produto</Badge>} {s.ativo === false && <Badge>Inativo</Badge>}
+                      {s.nome} {ehProduto(s) && <Badge tone="green">Produto</Badge>} {s.ativo === false && <Badge>Inativo</Badge>} {s.estoque !== undefined && <Badge tone={s.estoque <= 0 ? "red" : "gray"}>{s.estoque <= 0 ? "Sem estoque" : `${s.estoque} em estoque`}</Badge>}
                     </Td>
                     <Td>
                       {formatMoney(s.valor, empresaAtiva.moeda)}

@@ -13,6 +13,14 @@ export interface Novidade {
 
 export const NOVIDADES: Novidade[] = [
   {
+    id: "2026-12-05-08",
+    data: "2026-12-05",
+    tipo: "novidade",
+    titulo: "Estoque de produtos",
+    descricao:
+      "Em Serviços e produtos, edite um produto e ligue \"Controlar estoque\" com a quantidade que você tem agora. Quando um orçamento com o produto é aprovado, o estoque baixa sozinho; se ele voltar a enviado ou o trabalho for cancelado na Agenda, a quantidade volta. A lista mostra quanto sobra e avisa quando acabou.",
+  },
+  {
     id: "2026-12-05-07",
     data: "2026-12-05",
     tipo: "novidade",

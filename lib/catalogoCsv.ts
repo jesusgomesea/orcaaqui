@@ -97,7 +97,8 @@ export interface ErroLinha {
   motivo: string;
 }
 
-export type DadosCatalogo = Omit<Servico, "id" | "codigo">;
+// Estoque fica fora da planilha: é uma contagem do que existe agora, não um dado de catálogo.
+export type DadosCatalogo = Omit<Servico, "id" | "codigo" | "estoque">;
 
 export interface PlanoImportacao {
   novos: DadosCatalogo[];

@@ -132,6 +132,8 @@ export interface Orcamento {
   /** % do sinal combinado neste orçamento; ausente = o da empresa (`config.sinalPercentual`). */
   sinalPercentual?: number;
   origem?: OrigemOrcamento;
+  /** Quanto este orçamento já baixou do estoque de cada produto (servicoId → quantidade). Mantido por `sincronizarEstoque`. */
+  estoqueBaixado?: Record<string, number>;
   /**
    * Presente = é uma PARCERIA: além do que você entrega (os itens), o parceiro
    * "paga" com contrapartidas (divulgação, permuta, indicação…). A parte em
@@ -200,6 +202,12 @@ export interface Servico {
   ativo?: boolean;
   /** Ausente = serviço. */
   tipo?: TipoCatalogo;
+  /**
+   * Só produto: quantidade em estoque. Ausente = sem controle. Baixa sozinha
+   * quando um orçamento com o produto é aprovado (`sincronizarEstoque` em
+   * lib/estoque.ts) e volta se ele deixar de ser aprovado ou for cancelado.
+   */
+  estoque?: number;
 }
 
 /** Faixa de deslocamento cobrada à parte (id curto vai na `[ref]` como `ds=`). */

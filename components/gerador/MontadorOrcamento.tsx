@@ -238,7 +238,7 @@ export function MontadorOrcamento({ existente, onFechar }: { existente?: Orcamen
                           <div className="min-w-0 flex-1">
                             <div className="truncate text-[13px] font-semibold text-text">
                               {s.nome}
-                              {s.tipo === "produto" && <span className="ml-1.5 text-[11px] font-medium text-text-muted">· produto</span>}
+                              {s.tipo === "produto" && <span className="ml-1.5 text-[11px] font-medium text-text-muted">· produto{s.estoque !== undefined && ` · ${s.estoque} em estoque`}</span>}
                             </div>
                             <div className="text-[11.5px] text-text-muted">
                               {$(unitario)} / {nomeUnidade(s.unidade)}
