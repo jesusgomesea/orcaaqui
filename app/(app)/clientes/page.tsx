@@ -12,6 +12,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { TableWrap, Table, Thead, Th, Tr, Td } from "@/components/ui/table";
 import { todayStr, downloadFile, clientesParaCsv, csvParaClientes } from "@/lib/helpers";
+import { decodificarArquivo } from "@/lib/csv";
 import type { Cliente } from "@/lib/tipos";
 import { ClienteForm, type ClienteFormDados } from "@/components/clientes/ClienteForm";
 
@@ -78,7 +79,8 @@ export default function ClientesPage() {
     const file = input.files?.[0];
     if (!file) return;
     try {
-      const texto = await file.text();
+      // Excel no Windows salva em Windows-1252: sem isso os acentos viram "�".
+      const texto = decodificarArquivo(await file.arrayBuffer());
       const clientes = csvParaClientes(texto);
       if (clientes.length === 0) { toast.error("Nenhum cliente válido encontrado no arquivo (verifique a coluna 'nome')."); return; }
       addClientes(clientes);

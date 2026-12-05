@@ -113,8 +113,8 @@ Todas as telas do app ficam no route group `app/(app)/`, cujo layout aplica o po
 - **`/orcamentos`** — "Montar orçamento" (gerador, ver abaixo) e CRUD completo com itens dinâmicos (com seletor de serviço do catálogo pra autopreencher), desconto em valor/%, acréscimo, moeda por orçamento, PDF (impressão), texto pronto pro WhatsApp (`wa.me`), duplicar
 - **`/agenda`** ([page.tsx](app/(app)/agenda/page.tsx)) — agendamentos em abas Agenda/Entregues/Cancelados, busca, números (aguardando, próximos 30 dias, a receber), **Colar orçamento** e detalhe (etapas, data/local, valor combinado, extras, pagamentos, notas). Ver "Agenda e colar orçamento"
 - **`/financeiro`** ([page.tsx](app/(app)/financeiro/page.tsx)) — mês a mês: recebido, saídas e saldo; abas Saídas (CRUD), Entradas (pagamentos do mês + entradas avulsas, com CRUD das avulsas) e Por categoria. Ver "Financeiro"
-- **`/clientes`** — CRUD simples + importar/exportar CSV (`clientesParaCsv`/`csvParaClientes` em helpers.ts — parser próprio, sem dependência)
-- **`/servicos`** — "Serviços e produtos": catálogo com preço padrão, filtrado por tipo, reaproveitado no gerador e no formulário de orçamento
+- **`/clientes`** — CRUD simples + importar/exportar CSV (`clientesParaCsv`/`csvParaClientes` em helpers.ts, sobre o leitor de [lib/csv.ts](lib/csv.ts))
+- **`/servicos`** — "Serviços e produtos": catálogo com preço padrão, filtrado por tipo, reaproveitado no gerador e no formulário de orçamento; exportar/importar CSV e modelo de planilha (ver "CSV")
 - **`/empresa`** — conta (trocar senha), gestão de empresas (criar/trocar/remover), dados da empresa ativa, logo, cor, moeda, dados bancários/Pix, backup JSON
 - **`/novidades`** — changelog mantido manualmente em [lib/changelog.ts](lib/changelog.ts). **Não é automático**: a cada entrega relevante, adicionar uma entrada nova no topo do array `NOVIDADES` com `id` crescente (prefixo de data, ex: `2026-09-09-01`) — o Sidebar mostra um badge com a contagem de entradas mais novas que `state.novidadesVistoId`, zerado ao visitar a página.
 - **`/entrar`, `/recuperar-senha`, `/nova-senha`** — fora do route group, telas de autenticação acessíveis sem sessão (junto com a landing em `/`)
@@ -211,6 +211,14 @@ Entradas e saídas da empresa ([lib/financeiro.ts](lib/financeiro.ts), testado):
 - **Totais só na moeda da empresa** (como o "a receber" da Agenda); pagamento em outra moeda fica fora e a tela diz quantos. Contas em centavos.
 - Formulário único em [FormSaida](components/financeiro/FormSaida.tsx) (tela Financeiro e Agenda). Painel: "Financeiro do mês" (recebido, saídas, saldo), gráfico entradas x saídas (6 meses, `serieMensal`) e saídas por categoria do mês.
 - **Produto no catálogo**: `Servico.tipo = "produto"` (ausente = serviço; tipo desconhecido vindo de backup vira serviço). Mesmo cadastro por categoria, **sem estoque** — o tipo prepara um controle de estoque futuro. No contrato, o "Serviço" vem das categorias dos serviços; produto só entra se o orçamento não tiver serviço (o produto aparece no pacote).
+
+## CSV (clientes e catálogo)
+[lib/csv.ts](lib/csv.ts) (testado) é o único leitor/escritor de CSV — não escrever outro parser. Lê `,`, `;` ou tab (detecta pelo cabeçalho), aspas com quebra de linha, BOM e CRLF; o arquivo é decodificado por `decodificarArquivo` (UTF-8, senão Windows-1252, que é o "CSV" salvo pelo Excel no Windows). Exporta com `;` + BOM + números com vírgula (`escreverCsv(..., { excel: true })`): com `,` o Excel em pt-BR põe tudo numa coluna. `lerNumero` aceita "1.500,00", "1500.5" e "R$ 150".
+
+**Catálogo** ([lib/catalogoCsv.ts](lib/catalogoCsv.ts), testado): colunas Tipo, Categoria, Nome, Descrição, Valor, Unidade, Preço volume, Volume mín, Prazo, Ativo, Código (cabeçalho sem acento/caixa também vale; só Nome e Valor são obrigatórias). `planejarImportacaoCatalogo` não grava nada: devolve novos, atualizações, iguais e erros por linha, e a tela confirma antes de aplicar.
+- **Não duplica**: acha o item pelo Código (o export traz) ou por tipo + categoria + nome (sem acento/caixa); sem coluna Tipo, acha em qualquer tipo e mantém o que o item é; sem coluna Categoria, só pelo nome.
+- **Só as colunas presentes mudam** — uma planilha só com Código/Nome/Valor reajusta preço sem apagar descrição nem reativar inativos. Coluna presente e vazia apaga (prazo, preço por volume).
+- **Nunca exclui** e nunca aceita o código de um item novo (é gerado pelo app: vai na `[ref]` e não pode colidir). Reajuste de preço passa por `updateServico`, então `versaoCatalogo` sobe como num ajuste manual.
 
 ## Netlify Blobs: armadilhas (já derrubaram o painel do EJ)
 Todo acesso ao Blobs passa por `storeBlobs()` em [lib/server/blobs.ts](lib/server/blobs.ts) — **nunca chamar `getStore` direto**. Ele entrega ao Blobs um `fetch` próprio que resolve três problemas:

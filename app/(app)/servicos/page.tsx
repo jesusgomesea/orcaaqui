@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState, type ChangeEvent } from "react";
 import { toast } from "sonner";
-import { Trash2 } from "lucide-react";
+import { Download, FileSpreadsheet, Trash2, UploadCloud } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,11 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Input, Textarea, Label } from "@/components/ui/input";
 import { TableWrap, Table, Thead, Th, Tr, Td } from "@/components/ui/table";
-import { formatMoney } from "@/lib/helpers";
+import { downloadFile, formatMoney, todayStr } from "@/lib/helpers";
+import { decodificarArquivo } from "@/lib/csv";
+import {
+  catalogoParaCsv, ErroCatalogoCsv, modeloCatalogoCsv, planejarImportacaoCatalogo, type PlanoImportacao,
+} from "@/lib/catalogoCsv";
 import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { nomeUnidade, UNIDADES } from "@/lib/gerador";
@@ -139,6 +143,8 @@ export default function ServicosPage() {
   const [modalOpen, setModalOpen] = useState(false);
 
   const [filtro, setFiltro] = useState<Filtro>("todos");
+  const csvInputRef = useRef<HTMLInputElement>(null);
+  const [plano, setPlano] = useState<PlanoImportacao | null>(null);
   const qtdProdutos = empresaAtiva.servicos.filter(ehProduto).length;
   const qtdServicos = empresaAtiva.servicos.length - qtdProdutos;
   const list = [...empresaAtiva.servicos]
@@ -156,6 +162,47 @@ export default function ServicosPage() {
     toast.success(ehProduto(dados) ? "Produto salvo." : "Serviço salvo.");
   };
 
+  const nomeArquivo = (o: string) => `${o}-${(empresaAtiva.nome || "orcaaqui").replace(/[\\/:*?"<>|]+/g, "")}-${todayStr()}.csv`;
+
+  const handleExportar = () => {
+    if (empresaAtiva.servicos.length === 0) { toast.error("Nada no catálogo para exportar."); return; }
+    downloadFile(nomeArquivo("catalogo"), catalogoParaCsv(empresaAtiva.servicos), "text/csv;charset=utf-8");
+    toast.success("Catálogo exportado. Edite na planilha e importe de volta para atualizar em massa.");
+  };
+
+  const handleModelo = () => downloadFile("modelo-catalogo.csv", modeloCatalogoCsv(), "text/csv;charset=utf-8");
+
+  const handleArquivo = async (e: ChangeEvent<HTMLInputElement>) => {
+    const input = e.target;
+    const arquivo = input.files?.[0];
+    if (!arquivo) return;
+    try {
+      const texto = decodificarArquivo(await arquivo.arrayBuffer());
+      const p = planejarImportacaoCatalogo(texto, empresaAtiva.servicos);
+      if (!p.novos.length && !p.atualizacoes.length && !p.erros.length) {
+        toast.info(p.semMudanca ? "A planilha é igual ao catálogo: nada para importar." : "Nenhuma linha encontrada no arquivo.");
+        return;
+      }
+      setPlano(p);
+    } catch (erro) {
+      toast.error(erro instanceof ErroCatalogoCsv ? erro.message : "Não foi possível ler o arquivo CSV.");
+    } finally {
+      input.value = "";
+    }
+  };
+
+  const confirmarImportacao = () => {
+    if (!plano) return;
+    for (const novo of plano.novos) addServico(novo);
+    for (const a of plano.atualizacoes) updateServico(a.id, a.patch);
+    const partes = [
+      plano.novos.length && `${plano.novos.length} novo(s)`,
+      plano.atualizacoes.length && `${plano.atualizacoes.length} atualizado(s)`,
+    ].filter(Boolean);
+    toast.success(`Catálogo importado: ${partes.join(", ")}.`);
+    setPlano(null);
+  };
+
   const handleExcluir = (s: Servico) => {
     if (!confirm(`Confirma a exclusão de "${s.nome}"?`)) return;
     removeServico(s.id);
@@ -171,6 +218,16 @@ export default function ServicosPage() {
       <div className="mb-4 flex flex-wrap gap-2.5">
         <Button onClick={() => openNovo("servico")}>+ Novo serviço</Button>
         <Button variant="secondary" onClick={() => openNovo("produto")}>+ Novo produto</Button>
+        <Button variant="secondary" onClick={() => csvInputRef.current?.click()}>
+          <UploadCloud className="h-4 w-4" strokeWidth={1.8} /> Importar CSV
+        </Button>
+        <Button variant="secondary" onClick={handleExportar}>
+          <Download className="h-4 w-4" strokeWidth={1.8} /> Exportar CSV
+        </Button>
+        <Button variant="ghost" onClick={handleModelo}>
+          <FileSpreadsheet className="h-4 w-4" strokeWidth={1.8} /> Baixar modelo
+        </Button>
+        <input ref={csvInputRef} type="file" accept=".csv,text/csv" className="hidden" onChange={handleArquivo} />
       </div>
       <Tabs value={filtro} onValueChange={(v) => setFiltro(v as Filtro)}>
         <TabsList>
@@ -248,6 +305,46 @@ export default function ServicosPage() {
       <Dialog open={modalOpen} onOpenChange={setModalOpen}>
         <DialogContent>
           {modalServico && <ServicoForm servico={modalServico} onSave={handleSave} onCancel={() => setModalOpen(false)} />}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!plano} onOpenChange={(aberto) => !aberto && setPlano(null)}>
+        <DialogContent>
+          {plano && (
+            <>
+              <DialogTitle>Importar catálogo</DialogTitle>
+              <ul className="mb-3 space-y-1 text-[13.5px] text-text">
+                <li><strong>{plano.novos.length}</strong> novo(s) para cadastrar</li>
+                <li><strong>{plano.atualizacoes.length}</strong> já cadastrado(s) para atualizar</li>
+                {plano.semMudanca > 0 && <li className="text-text-muted">{plano.semMudanca} igual(is) ao que já está cadastrado</li>}
+              </ul>
+              {plano.atualizacoes.length > 0 && (
+                <details className="mb-3 text-[12.5px] text-text-muted">
+                  <summary className="cursor-pointer">Ver o que será atualizado</summary>
+                  <ul className="mt-1.5 max-h-40 list-disc space-y-0.5 overflow-y-auto pl-5">
+                    {plano.atualizacoes.map((a) => (
+                      <li key={a.id}>{a.nome}: {Object.keys(a.patch).join(", ")}</li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+              {plano.erros.length > 0 && (
+                <div className="mb-3 rounded-xl border border-danger-border bg-danger-tint p-2.5 text-[12.5px] text-danger" role="alert">
+                  <div className="mb-1 font-semibold">{plano.erros.length} linha(s) com problema ficarão de fora:</div>
+                  <ul className="max-h-40 list-disc space-y-0.5 overflow-y-auto pl-5">
+                    {plano.erros.map((e) => <li key={e.linha}>Linha {e.linha}: {e.motivo}</li>)}
+                  </ul>
+                </div>
+              )}
+              <p className="mb-4 text-[12px] text-text-muted">
+                Os itens são achados pelo código (coluna Código do arquivo exportado) ou por tipo, categoria e nome. Colunas que não estão na planilha não mudam nada. Nada é excluído.
+              </p>
+              <div className="flex justify-end gap-2">
+                <Button variant="secondary" onClick={() => setPlano(null)}>Cancelar</Button>
+                <Button onClick={confirmarImportacao} disabled={!plano.novos.length && !plano.atualizacoes.length}>Importar</Button>
+              </div>
+            </>
+          )}
         </DialogContent>
       </Dialog>
     </div>

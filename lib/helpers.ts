@@ -1,3 +1,4 @@
+import { chaveCabecalho, escreverCsv, lerCsv } from "./csv";
 import type {
   Cliente,
   CodigoMoeda,
@@ -152,45 +153,19 @@ export function downloadFile(filename: string, content: string, mime = "applicat
 const CLIENTE_CSV_CAMPOS = ["nome", "documento", "telefone", "email", "endereco", "observacoes"] as const;
 type ClienteCsvCampo = (typeof CLIENTE_CSV_CAMPOS)[number];
 
-function csvEscape(v: unknown): string {
-  const s = String(v ?? "");
-  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-}
-
 export function clientesParaCsv(clientes: Cliente[]): string {
-  const linhas = [CLIENTE_CSV_CAMPOS.join(",")];
-  for (const c of clientes) linhas.push(CLIENTE_CSV_CAMPOS.map((campo) => csvEscape(c[campo])).join(","));
-  return linhas.join("\n");
+  return escreverCsv([[...CLIENTE_CSV_CAMPOS], ...clientes.map((c) => CLIENTE_CSV_CAMPOS.map((campo) => c[campo]))], { excel: true });
 }
 
-// Parser simples: cobre aspas e vírgulas dentro de campos, não cobre CSVs com
-// quebras de linha dentro de um campo entre aspas (caso raro pra dados de cliente).
-function parseCsvLinha(linha: string): string[] {
-  const campos: string[] = [];
-  let atual = "";
-  let dentroAspas = false;
-  for (let i = 0; i < linha.length; i++) {
-    const c = linha[i];
-    if (dentroAspas) {
-      if (c === '"' && linha[i + 1] === '"') { atual += '"'; i++; }
-      else if (c === '"') dentroAspas = false;
-      else atual += c;
-    } else if (c === '"') dentroAspas = true;
-    else if (c === ",") { campos.push(atual); atual = ""; }
-    else atual += c;
-  }
-  campos.push(atual);
-  return campos;
-}
-
+/** Aceita `,` ou `;` (Excel pt-BR), aspas com quebra de linha e cabeçalho com acento/caixa. */
 export function csvParaClientes(texto: string): Omit<Cliente, "id">[] {
-  const linhas = texto.split(/\r?\n/).filter((l) => l.trim() !== "");
+  const linhas = lerCsv(texto);
   if (linhas.length < 2) return [];
-  const cabecalho = parseCsvLinha(linhas[0]).map((h) => h.trim().toLowerCase());
+  // "E-mail" e "Observações" viram "email" e "observacoes".
+  const cabecalho = linhas[0].map((h) => chaveCabecalho(h).replace(/_/g, ""));
   return linhas
     .slice(1)
-    .map((linha) => {
-      const valores = parseCsvLinha(linha);
+    .map((valores) => {
       const cliente: Partial<Record<ClienteCsvCampo, string>> = {};
       cabecalho.forEach((campo, i) => {
         if ((CLIENTE_CSV_CAMPOS as readonly string[]).includes(campo)) {

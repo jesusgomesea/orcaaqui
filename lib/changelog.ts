@@ -13,6 +13,14 @@ export interface Novidade {
 
 export const NOVIDADES: Novidade[] = [
   {
+    id: "2026-12-04-01",
+    data: "2026-12-04",
+    tipo: "novidade",
+    titulo: "Serviços e produtos em planilha",
+    descricao:
+      "Em Serviços e produtos, \"Exportar CSV\" baixa o catálogo inteiro numa planilha que abre direto no Excel. Edite preços, prazos e categorias, ou acrescente linhas, e use \"Importar CSV\": o app mostra o que vai ser criado e atualizado (e as linhas com problema) antes de gravar, sem duplicar nem excluir nada. Para começar do zero, use \"Baixar modelo\". A importação de clientes também ficou melhor: aceita o CSV salvo pelo Excel (com ponto e vírgula e acentos) e observações com várias linhas.",
+  },
+  {
     id: "2026-11-20-01",
     data: "2026-11-20",
     tipo: "correcao",
