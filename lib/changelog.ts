@@ -13,6 +13,14 @@ export interface Novidade {
 
 export const NOVIDADES: Novidade[] = [
   {
+    id: "2026-12-05-09",
+    data: "2026-12-05",
+    tipo: "novidade",
+    titulo: "Ramo de atividade e contrato simples",
+    descricao:
+      "Escolha a sua área em Empresa → Ramo de atividade (fotografia, eventos, obras, aulas, assistência técnica, beleza ou design e marketing) e o catálogo, as etapas da Agenda, os modelos de cronograma e checklist e as condições de pagamento chegam com exemplos para ajustar — nada do que você já tem é apagado. Ao criar uma empresa nova, dá para escolher o ramo na hora. E em Empresa → Contrato simples há um modelo de contrato curto, editável, que sai preenchido com os dados do cliente e do orçamento pelo botão \"Contrato\" no detalhe do trabalho na Agenda. Revise o texto com um advogado antes de usar.",
+  },
+  {
     id: "2026-12-05-08",
     data: "2026-12-05",
     tipo: "novidade",

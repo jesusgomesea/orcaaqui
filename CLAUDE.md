@@ -71,10 +71,11 @@ Forma dos dados (as interfaces vivem em [lib/tipos.ts](lib/tipos.ts)):
     entradasAvulsas: [{ id, data, descricao, categoria, valor, forma?, observacoes? }],
     equipe: [{ id, nome, telefone, funcao, valorPadrao? }],
     prestador?: { habilitado, nome, cpf, endereco, whatsapp, email, pix, modeloVersao },
+    contratoSimples?: { habilitado, texto /* com {{marcadores}} */, cidade },
     config: { sinalPercentual /* 40 */, validadeDias, deslocamentos: [{ id, nome, valor }],
               etapasAgenda: [{ id, nome, descricao? }], urlTabelaEj?, versaoCatalogo, codigo, diasRetorno? /* 3 */,
               modelosCronograma: [{ id, nome, itens: [{ id, minutos /* relativo ao início; null = sem horário */, titulo, descricao?, dia? }] }],
-              modelosChecklist: [{ id, nome, itens: [{ id, texto }] }] },
+              modelosChecklist: [{ id, nome, itens: [{ id, texto }] }], ramo? /* id de RAMOS */ },
     agendamentos: [{ id, criadoEm, atualizadoEm, orcamentoId, clienteId, moeda, etapa, historico,
                      extras: [{ id, descricao, valor }], notas, valorCombinado, sinalPercentual,
                      cronograma?: [{ id, horario /* HH:MM ou "" */, titulo, descricao?, dia? /* ausente = 1 */ }],
@@ -164,6 +165,12 @@ Não usa lib de PDF (jsPDF/html2canvas) — usa `window.print()` sobre um contai
 - **PDF do orçamento** (`blocoPixHtml` em [lib/orcamento.ts](lib/orcamento.ts)): sem valor fixo, com o número do orçamento como txid; só em reais.
 - **Agenda** ("Cobrar por Pix" no detalhe): código com o valor do sinal em aberto ou do restante, copiado e enviado pelo WhatsApp do cliente.
 - **QR code ainda não existe**: precisa de uma biblioteca (a instalação de dependência nova foi barrada na sessão que fez o Pix).
+
+## Ramo de atividade
+[lib/ramos.ts](lib/ramos.ts) (testado; [RamoAtividade](components/empresa/RamoAtividade.tsx) em Empresa, seletor também ao criar empresa; convite no Painel enquanto a empresa não tem catálogo nem orçamento). O produto é multiárea: cada ramo (`RAMOS`) sugere catálogo de exemplo, etapas da Agenda, modelos de cronograma (ids de `modelosCronogramaPadrao`) e de checklist e condições padrão. `aplicarRamo` é puro e **só soma**: serviço entra se o nome (sem acento/caixa) ainda não existe, com código novo (`codigoServicoLivre`); modelos entram pelo id que falta; etapas só são trocadas **sem nenhum agendamento** (um trabalho ficaria numa etapa que sumiu); condições só se ainda forem as de fábrica. `config.ramo` é só registro. As etapas dos ramos mantêm o id `sinal_pago` onde há sinal (o registro do sinal avança para ela). Preços do catálogo são exemplos.
+
+## Contrato simples
+[lib/contratoSimples.ts](lib/contratoSimples.ts) (testado; editor em [ContratoSimplesEditor](components/empresa/ContratoSimplesEditor.tsx), botão "Contrato" no detalhe da Agenda). Um contrato curto para qualquer ramo, **independente do contrato .docx do prestador**: o texto (`empresa.contratoSimples.texto`, começa com `CONTRATO_SIMPLES_PADRAO`, que escrevemos como ponto de partida — a tela manda revisar com advogado) é da empresa e editável. `{{marcadores}}` de `MARCADORES_CONTRATO`; marcador desconhecido fica no texto e é apontado no editor (`marcadoresDesconhecidos`). Campo sem dado sai como linha `____` para preencher à mão. Impresso no navegador pelo `#orcamento-print` (`contratoSimplesHtml`, tudo escapado; linha em maiúsculas vira título, `____` + nome vira assinatura), sem numeração nem gravação no servidor. Não importa `lib/agenda.ts` (estado.ts importa este arquivo; o % do sinal é calculado igual a `percentualSinal`).
 
 ## Contratos e recibos (.docx → PDF)
 Gera o contrato de prestação de serviços fotográficos e o recibo de pagamento a partir dos modelos em [templates/](templates/) (EJ Fotografia). Liga por empresa em Empresa → "Contratos e recibos" (`empresa.prestador.habilitado`); desligado, nenhuma tela mostra nada de contratos.

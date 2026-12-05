@@ -13,6 +13,7 @@ import { normalizarParcelas, normalizarRecorrencia } from "./parcelas";
 import { normalizarEquipe, normalizarEscala } from "./equipe";
 import { normalizarParceria } from "./parceria";
 import { normalizarPix } from "./pix";
+import { normalizarContratoSimples } from "./contratoSimples";
 import { normalizarEstoqueBaixado, normalizarEstoqueServico } from "./estoque";
 import {
   ETAPA_CANCELADO,
@@ -149,6 +150,7 @@ function normalizarConfig(bruto: unknown, empresaId: string): ConfigEmpresa {
     codigo: CODIGO_VALIDO.test(codigo) ? codigo : padrao.codigo,
     modelosCronograma: normalizarModelosCronograma(bruto.modelosCronograma),
     modelosChecklist: normalizarModelosChecklist(bruto.modelosChecklist),
+    ...(textoOu(bruto.ramo).trim() ? { ramo: textoOu(bruto.ramo).trim() } : {}),
     ...(typeof bruto.diasRetorno === "number" && Number.isFinite(bruto.diasRetorno)
       ? { diasRetorno: Math.min(60, Math.max(0, Math.round(bruto.diasRetorno))) }
       : {}),
@@ -315,10 +317,12 @@ function normalizarPlano(o: Orcamento): Orcamento {
 export function mergeEmpresa(parcial: Partial<Empresa>): Empresa {
   const id = parcial.id || uuid();
   // Pix passa por normalizarPix: tipo desconhecido ou chave vazia = sem Pix.
-  const { pix: _pix, ...base } = { ...defaultEmpresa(id), ...parcial, id };
+  const { pix: _pix, contratoSimples: _contrato, ...base } = { ...defaultEmpresa(id), ...parcial, id };
   const pix = normalizarPix(parcial.pix);
+  const contratoSimples = normalizarContratoSimples(parcial.contratoSimples);
   return numerarOrcamentosLegados({
     ...(pix ? { pix } : {}),
+    ...(contratoSimples ? { contratoSimples } : {}),
     ...base,
     clientes: Array.isArray(base.clientes) ? base.clientes : [],
     orcamentos: (Array.isArray(base.orcamentos) ? base.orcamentos : []).map((o) => normalizarEstoqueBaixado(normalizarPlano(normalizarParceriaDoOrcamento(o)))),

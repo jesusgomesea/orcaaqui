@@ -15,18 +15,27 @@ import { Input, Textarea, Label } from "@/components/ui/input";
 import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from "@/components/ui/select";
 import { downloadFile, todayStr, MOEDAS } from "@/lib/helpers";
 import { comprimirLogo, tamanhoDataUrl } from "@/lib/imagem";
+import { defaultEmpresa } from "@/lib/estado";
+import { aplicarRamo, textoResumoRamo } from "@/lib/ramos";
+import { RamoAtividade, SeletorRamo } from "@/components/empresa/RamoAtividade";
+import { ContratoSimplesEditor } from "@/components/empresa/ContratoSimplesEditor";
 import { cpfValido, formatarCpf, formatarTelefone, motivoCpfInvalido, telefoneValido } from "@/lib/documentos/formatos";
 import type { CodigoMoeda, Empresa, EstadoImportado, Prestador } from "@/lib/tipos";
 
 function EmpresasSection() {
   const { state, empresaAtiva, addEmpresa, removeEmpresa, switchEmpresa } = useStore();
   const [nomeNova, setNomeNova] = useState("");
+  const [ramoNova, setRamoNova] = useState("");
 
   const handleAdicionar = () => {
     if (!nomeNova.trim()) { toast.error("Informe o nome da nova empresa."); return; }
-    addEmpresa({ nome: nomeNova.trim() });
+    // O ramo é aplicado sobre a empresa já com o id final (o código da empresa sai do id).
+    const base = defaultEmpresa();
+    const { patch, resumo } = aplicarRamo(base, ramoNova);
+    addEmpresa({ ...base, ...patch, nome: nomeNova.trim() });
     setNomeNova("");
-    toast.success("Empresa criada e selecionada.");
+    setRamoNova("");
+    toast.success(ramoNova ? `Empresa criada e selecionada. ${textoResumoRamo(resumo)}` : "Empresa criada e selecionada.");
   };
 
   const handleRemover = (emp: Empresa) => {
@@ -62,8 +71,9 @@ function EmpresasSection() {
             </div>
           ))}
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-col gap-2 sm:flex-row">
           <Input value={nomeNova} onChange={(e) => setNomeNova(e.target.value)} placeholder="Nome da nova empresa" />
+          <SeletorRamo value={ramoNova} onChange={setRamoNova} className="w-full sm:w-72" />
           <Button type="button" variant="secondary" onClick={handleAdicionar}>
             <Plus className="h-4 w-4" strokeWidth={1.8} /> Adicionar
           </Button>
@@ -277,6 +287,8 @@ export default function ConfigPage() {
 
       <EmpresasSection />
 
+      <RamoAtividade />
+
       <Card className="mb-5">
         <fieldset>
           <legend className="mb-3 px-1 text-xs font-semibold uppercase tracking-wide text-text-muted">Identidade</legend>
@@ -372,6 +384,8 @@ export default function ConfigPage() {
       <ConfigOrcamentoAgenda />
 
       <EquipeEmpresa />
+
+      <ContratoSimplesEditor />
 
       <PrestadorSection />
 

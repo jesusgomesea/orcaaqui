@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  FileText, TrendingUp, Clock, CheckCircle2, Wallet, CalendarClock, ArrowDownCircle, ArrowUpCircle, Scale, type LucideIcon,
+  FileText, TrendingUp, Clock, CheckCircle2, Wallet, CalendarClock, ArrowDownCircle, ArrowUpCircle, Scale, Sparkles, type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { nomeEtapa, resumoAgenda, valorRestante } from "@/lib/agenda";
@@ -89,6 +89,21 @@ export default function PainelPage() {
   return (
     <div>
       <h1 className="mb-5 text-[21px] font-bold text-text">Painel</h1>
+
+      {/* Conta recém-criada: convite para começar pelo ramo de atividade. */}
+      {empresaAtiva.servicos.length === 0 && empresaAtiva.orcamentos.length === 0 && (
+        <Card className="mb-5 vidro-hero">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <Sparkles className="h-6 w-6 shrink-0 text-primary-texto" strokeWidth={1.8} />
+            <div className="flex-1 text-[13px] text-text-muted">
+              <b className="text-text">Comece pelo seu ramo.</b> Escolha a sua área e o catálogo, as etapas da Agenda e os modelos de cronograma e checklist já chegam preenchidos com exemplos para você ajustar.
+            </div>
+            <Link href="/empresa#ramo" className="gel inline-flex h-11 items-center justify-center rounded-full px-5 text-[13.5px] font-semibold text-sobre-primary sm:h-9">
+              Escolher ramo
+            </Link>
+          </div>
+        </Card>
+      )}
 
       <div className="mb-5 grid grid-cols-2 gap-2.5 sm:gap-3.5 lg:grid-cols-3">
         <Kpi icon={TrendingUp} label="Orçado este mês" value={formatMoney(orcadoNoMes, moeda)} />

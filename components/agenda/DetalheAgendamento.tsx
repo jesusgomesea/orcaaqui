@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { CalendarPlus, Check, MessageCircle, Plus, Trash2, X } from "lucide-react";
+import { CalendarPlus, Check, FileText, MessageCircle, Plus, Trash2, X } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { CronogramaEvento } from "@/components/agenda/CronogramaEvento";
 import { ChecklistTrabalho } from "@/components/agenda/ChecklistTrabalho";
@@ -20,6 +20,8 @@ import { servicoContratoVazio } from "@/lib/orcamento";
 import { linkWhatsApp } from "@/lib/gerador";
 import { gerarPixCopiaECola, pixDaEmpresa } from "@/lib/pix";
 import { gerarIcs, ocorrencias } from "@/lib/calendario";
+import { camposContratoSimples, contratoSimplesHtml, preencherContrato } from "@/lib/contratoSimples";
+import { limparImpressaoDocx } from "@/lib/documentosImpressao";
 import { PAGAMENTO_LABEL } from "@/lib/documentos/campos";
 import {
   indiceEtapa,
@@ -104,6 +106,16 @@ ${codigo}
     downloadFile(`${nome}.ics`, gerarIcs(lista, { nomeEmpresa: empresaAtiva.nome, agora: new Date().toISOString() }), "text/calendar");
   };
 
+  const imprimirContrato = () => {
+    const modelo = empresaAtiva.contratoSimples;
+    const container = document.getElementById("orcamento-print");
+    if (!o || !modelo || !container) return;
+    limparImpressaoDocx();
+    const texto = preencherContrato(modelo.texto, camposContratoSimples(o, cliente, empresaAtiva, todayStr()));
+    container.innerHTML = contratoSimplesHtml(texto, empresaAtiva);
+    window.print();
+  };
+
   const registrarPagamento = () => {
     if (!o) return;
     if (!(valorAtual > 0)) { toast.error("Informe um valor maior que zero."); return; }
@@ -133,6 +145,11 @@ ${codigo}
         {sc.dataServico && (
           <button type="button" onClick={adicionarAgenda} className="inline-flex items-center gap-1 text-primary-texto hover:underline cursor-pointer" title="Baixa um arquivo .ics para o Google Agenda, iPhone ou Outlook">
             <CalendarPlus className="h-3.5 w-3.5" /> Adicionar à minha agenda
+          </button>
+        )}
+        {o && empresaAtiva.contratoSimples?.habilitado && (
+          <button type="button" onClick={imprimirContrato} className="inline-flex items-center gap-1 text-primary-texto hover:underline cursor-pointer" title="Contrato simples preenchido, para salvar em PDF ou imprimir">
+            <FileText className="h-3.5 w-3.5" /> Contrato
           </button>
         )}
       </div>

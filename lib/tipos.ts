@@ -287,6 +287,8 @@ export interface ConfigEmpresa {
   modelosCronograma: ModeloCronograma[];
   /** Modelos de checklist. Conta antiga ganha os de exemplo. */
   modelosChecklist: ModeloChecklist[];
+  /** Ramo de atividade escolhido (id de `RAMOS` em lib/ramos.ts). Só registro: o que ele sugeriu já virou dado comum. */
+  ramo?: string;
 }
 
 export const ETAPA_CANCELADO = "cancelado";
@@ -333,6 +335,14 @@ export interface Agendamento {
  * Dados civis do prestador para contratos e recibos (podem diferir do nome
  * fantasia da empresa). `habilitado` liga a geração de documentos na empresa.
  */
+export interface ContratoSimples {
+  habilitado: boolean;
+  /** Texto com `{{marcadores}}`. Começa com CONTRATO_SIMPLES_PADRAO. */
+  texto: string;
+  /** Cidade do foro e da assinatura. */
+  cidade: string;
+}
+
 export interface Prestador {
   habilitado: boolean;
   nome: string;
@@ -430,6 +440,8 @@ export interface Empresa {
   orcamentos: Orcamento[];
   servicos: Servico[];
   prestador?: Prestador;
+  /** Contrato simples, editável, para qualquer ramo (lib/contratoSimples.ts). Ausente = desligado. */
+  contratoSimples?: ContratoSimples;
   config: ConfigEmpresa;
   agendamentos: Agendamento[];
   saidas: Saida[];
